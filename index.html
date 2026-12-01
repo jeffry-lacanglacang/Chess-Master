@@ -24,14 +24,32 @@
             --sar: env(safe-area-inset-right, 0px);
         }
 
+        * {
+            box-sizing: border-box;
+        }
+
         html, body {
             font-family: 'Inter', sans-serif;
             user-select: none;
             -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
             touch-action: manipulation;
-            overscroll-behavior-y: contain;
-            min-height: 100dvh;
+            overscroll-behavior: none;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .app-screen {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
             padding-top: var(--sat);
             padding-bottom: var(--sab);
             padding-left: var(--sal);
@@ -39,8 +57,8 @@
         }
 
         ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+            width: 5px;
+            height: 5px;
         }
         ::-webkit-scrollbar-track {
             background: rgba(0, 0, 0, 0.15);
@@ -51,20 +69,29 @@
             border-radius: 4px;
         }
 
+        /* Exact Mobile & Desktop Board Fit Without Scrolling */
         .board-wrapper {
-            width: min(94vw, 540px, 58dvh);
+            width: min(92vw, calc(100dvh - 156px - var(--sat) - var(--sab)), 540px);
             max-width: 100%;
         }
 
+        .board-wrapper.has-replay-bar {
+            width: min(92vw, calc(100dvh - 208px - var(--sat) - var(--sab)), 520px);
+        }
+
         @media (orientation: landscape) and (max-height: 540px) {
-            .board-wrapper {
-                width: min(74dvh, 420px);
+            .board-wrapper,
+            .board-wrapper.has-replay-bar {
+                width: min(calc(100dvh - 110px - var(--sat) - var(--sab)), 400px);
             }
         }
 
         @media (min-width: 1024px) {
             .board-wrapper {
-                width: min(560px, 72dvh);
+                width: min(550px, calc(100dvh - 150px));
+            }
+            .board-wrapper.has-replay-bar {
+                width: min(530px, calc(100dvh - 196px));
             }
         }
 
@@ -178,123 +205,125 @@
         .theme-ocean .dark-square { background-color: #4b7399; color: #dee3e6; }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 flex flex-col justify-between overflow-x-hidden">
+<body class="bg-slate-950 text-slate-100">
 
-    <!-- PAGE 1: SETTINGS PAGE -->
-    <div id="settings-page" class="min-h-[100dvh] flex flex-col justify-between p-4 sm:p-8 max-w-4xl mx-auto w-full transition-all duration-300">
-        <header class="text-center my-3 sm:my-6">
-            <div class="inline-flex items-center justify-center space-x-3 mb-2">
-                <i class="fa-solid fa-chess-king text-amber-500 text-3xl sm:text-4xl"></i>
-                <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-amber-400 to-amber-600 bg-clip-text text-transparent">
+    <!-- PAGE 1: SETTINGS PAGE (Exact Viewport Fit, Zero Scroll) -->
+    <div id="settings-page" class="app-screen flex flex-col justify-between px-3.5 py-2.5 sm:p-6 max-w-4xl mx-auto">
+        <header class="text-center shrink-0 pt-0.5 sm:pt-2">
+            <div class="inline-flex items-center justify-center space-x-2.5">
+                <i class="fa-solid fa-chess-king text-amber-500 text-2xl sm:text-4xl"></i>
+                <h1 class="text-2xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-amber-400 to-amber-600 bg-clip-text text-transparent">
                     CHESS MASTER
                 </h1>
             </div>
-            <p class="text-slate-400 text-xs sm:text-base">Stockfish 19 Cloud + Local Stockfish WASM + Syzygy 7-Piece Tablebase</p>
+            <p class="text-slate-400 text-[11px] sm:text-sm mt-0.5 truncate">Stockfish 19 Cloud + Local Stockfish WASM + Syzygy Tablebase</p>
         </header>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 bg-slate-900/85 border border-slate-800 backdrop-blur-md p-5 sm:p-8 rounded-2xl shadow-2xl">
-            
-            <!-- Game Mode Selector -->
-            <div class="space-y-2.5">
-                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">Game Mode</label>
-                <div class="grid grid-cols-2 gap-3">
-                    <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all">
-                        <i class="fa-solid fa-robot"></i>
-                        <span>VS AI</span>
-                    </button>
-                    <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
-                        <i class="fa-solid fa-user-group"></i>
-                        <span>2 Player</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Side Selection (AI Mode Only) -->
-            <div id="side-select-container" class="space-y-2.5">
-                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">Play As</label>
-                <div class="grid grid-cols-2 gap-3">
-                    <button type="button" id="side-white-btn" onclick="setPlayerSide('w')" class="min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all">
-                        <i class="fa-solid fa-chess-pawn text-slate-200"></i>
-                        <span>White</span>
-                    </button>
-                    <button type="button" id="side-black-btn" onclick="setPlayerSide('b')" class="min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
-                        <i class="fa-solid fa-chess-pawn text-slate-900"></i>
-                        <span>Black</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- AI Difficulty Selector -->
-            <div id="ai-diff-container" class="space-y-2.5">
-                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">AI Strength</label>
-                <div class="grid grid-cols-4 gap-1.5">
-                    <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
-                    <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Club</button>
-                    <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Master</button>
-                    <button type="button" id="diff-gm-btn" onclick="setAIDifficulty('gm')" class="min-h-[48px] p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all">GM</button>
-                </div>
-            </div>
-
-            <!-- Board Theme Selector -->
-            <div class="space-y-2.5">
-                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">Board Theme</label>
-                <select id="board-theme-select" onchange="setBoardTheme(this.value)" class="min-h-[48px] w-full p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 font-medium focus:outline-none focus:border-amber-500">
-                    <option value="wood">Classic Wood</option>
-                    <option value="emerald">Emerald Green</option>
-                    <option value="slate">Slate Gray</option>
-                    <option value="ocean">Ocean Blue</option>
-                </select>
-            </div>
-
-            <!-- Cloud Stockfish & Tablebase Toggle -->
-            <label for="online-db-toggle" class="min-h-[64px] flex items-center justify-between p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
-                <div class="flex items-center space-x-3">
-                    <i class="fa-solid fa-cloud-bolt text-amber-400 text-xl w-6 text-center"></i>
-                    <div>
-                        <span class="block font-medium text-slate-200 text-sm sm:text-base">Stockfish 19 Cloud &amp; DB</span>
-                        <span class="text-xs text-slate-400">Uses Cloud Stockfish 19, Lichess Eval &amp; Tablebase</span>
+        <div class="flex-1 min-h-0 flex flex-col justify-center my-2 sm:my-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-5 bg-slate-900/85 border border-slate-800 backdrop-blur-md p-3.5 sm:p-7 rounded-2xl shadow-2xl">
+                
+                <!-- Game Mode Selector -->
+                <div class="space-y-1 sm:space-y-2">
+                    <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Game Mode</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-robot"></i>
+                            <span>VS AI</span>
+                        </button>
+                        <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-user-group"></i>
+                            <span>2 Player</span>
+                        </button>
                     </div>
                 </div>
-                <div class="relative inline-flex items-center">
-                    <input type="checkbox" id="online-db-toggle" checked onchange="toggleOnlineDb(this.checked)" class="sr-only peer">
-                    <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-amber-500"></div>
-                </div>
-            </label>
 
-            <!-- Sound Toggle -->
-            <label for="sound-toggle" class="min-h-[64px] flex items-center justify-between p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
-                <div class="flex items-center space-x-3">
-                    <i id="sound-icon" class="fa-solid fa-volume-high text-amber-400 text-xl w-6 text-center"></i>
-                    <div>
-                        <span class="block font-medium text-slate-200 text-sm sm:text-base">Sound Effects</span>
-                        <span class="text-xs text-slate-400">Audio feedback on moves</span>
+                <!-- Side Selection (AI Mode Only) -->
+                <div id="side-select-container" class="space-y-1 sm:space-y-2">
+                    <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Play As</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="side-white-btn" onclick="setPlayerSide('w')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-chess-pawn text-slate-200"></i>
+                            <span>White</span>
+                        </button>
+                        <button type="button" id="side-black-btn" onclick="setPlayerSide('b')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-chess-pawn text-slate-900"></i>
+                            <span>Black</span>
+                        </button>
                     </div>
                 </div>
-                <div class="relative inline-flex items-center">
-                    <input type="checkbox" id="sound-toggle" checked onchange="toggleSound(this.checked)" class="sr-only peer">
-                    <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-amber-500"></div>
-                </div>
-            </label>
 
-            <!-- Flip Board Toggle -->
-            <label for="flip-toggle" class="md:col-span-2 min-h-[64px] flex items-center justify-between p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
-                <div class="flex items-center space-x-3">
-                    <i class="fa-solid fa-rotate text-amber-400 text-xl w-6 text-center"></i>
-                    <div>
-                        <span class="block font-medium text-slate-200 text-sm sm:text-base">Flip Board View</span>
-                        <span class="text-xs text-slate-400">Reverse default board orientation</span>
+                <!-- AI Difficulty Selector -->
+                <div id="ai-diff-container" class="space-y-1 sm:space-y-2">
+                    <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">AI Strength</label>
+                    <div class="grid grid-cols-4 gap-1.5">
+                        <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
+                        <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Club</button>
+                        <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Master</button>
+                        <button type="button" id="diff-gm-btn" onclick="setAIDifficulty('gm')" class="h-10 sm:h-12 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all">GM</button>
                     </div>
                 </div>
-                <div class="relative inline-flex items-center">
-                    <input type="checkbox" id="flip-toggle" onchange="toggleFlipBoard(this.checked)" class="sr-only peer">
-                    <div class="w-12 h-7 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-amber-500"></div>
-                </div>
-            </label>
 
+                <!-- Board Theme Selector -->
+                <div class="space-y-1 sm:space-y-2">
+                    <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Board Theme</label>
+                    <select id="board-theme-select" onchange="setBoardTheme(this.value)" class="h-10 sm:h-12 w-full px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-500">
+                        <option value="wood">Classic Wood</option>
+                        <option value="emerald">Emerald Green</option>
+                        <option value="slate">Slate Gray</option>
+                        <option value="ocean">Ocean Blue</option>
+                    </select>
+                </div>
+
+                <!-- Cloud Stockfish & Tablebase Toggle -->
+                <label for="online-db-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                    <div class="flex items-center space-x-2.5 min-w-0 pr-2">
+                        <i class="fa-solid fa-cloud-bolt text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <div class="min-w-0">
+                            <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Stockfish 19 Cloud &amp; DB</span>
+                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Cloud SF19, Lichess Eval &amp; Tablebase</span>
+                        </div>
+                    </div>
+                    <div class="relative inline-flex items-center shrink-0">
+                        <input type="checkbox" id="online-db-toggle" checked onchange="toggleOnlineDb(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </div>
+                </label>
+
+                <!-- Sound Toggle -->
+                <label for="sound-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                    <div class="flex items-center space-x-2.5 min-w-0 pr-2">
+                        <i id="sound-icon" class="fa-solid fa-volume-high text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <div class="min-w-0">
+                            <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Sound Effects</span>
+                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Audio feedback on moves</span>
+                        </div>
+                    </div>
+                    <div class="relative inline-flex items-center shrink-0">
+                        <input type="checkbox" id="sound-toggle" checked onchange="toggleSound(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </div>
+                </label>
+
+                <!-- Flip Board Toggle -->
+                <label for="flip-toggle" class="md:col-span-2 h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                    <div class="flex items-center space-x-2.5 min-w-0 pr-2">
+                        <i class="fa-solid fa-rotate text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <div class="min-w-0">
+                            <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Flip Board View</span>
+                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Reverse default board orientation</span>
+                        </div>
+                    </div>
+                    <div class="relative inline-flex items-center shrink-0">
+                        <input type="checkbox" id="flip-toggle" onchange="toggleFlipBoard(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </div>
+                </label>
+
+            </div>
         </div>
 
-        <div class="mt-6 mb-2 sm:mt-8 sm:mb-4">
-            <button onclick="startGame()" class="min-h-[56px] w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-lg sm:text-xl shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-3">
+        <div class="shrink-0 pb-1 sm:pb-2">
+            <button onclick="startGame()" class="h-12 sm:h-14 w-full px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-base sm:text-xl shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-2.5">
                 <i class="fa-solid fa-play"></i>
                 <span>PLAY GAME</span>
             </button>
@@ -302,37 +331,42 @@
     </div>
 
 
-    <!-- PAGE 2: GAME BOARD PAGE -->
-    <div id="game-page" class="hidden min-h-[100dvh] flex flex-col justify-between items-center bg-slate-950">
+    <!-- PAGE 2: GAME BOARD PAGE (Exact Viewport Fit, Zero Scroll) -->
+    <div id="game-page" class="hidden app-screen flex flex-col justify-between items-center bg-slate-950">
         
-        <header class="w-full bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between z-20 gap-2">
-            <button onclick="returnToSettings()" class="min-h-[42px] min-w-[42px] flex items-center justify-center space-x-2 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-3.5 py-2 rounded-xl text-sm font-medium transition-all shrink-0">
+        <header class="w-full h-12 sm:h-14 shrink-0 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-2.5 sm:px-6 flex items-center justify-between z-20 gap-1.5">
+            <button onclick="returnToSettings()" class="h-9 sm:h-10 min-w-[38px] flex items-center justify-center space-x-1.5 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all shrink-0">
                 <i class="fa-solid fa-gear"></i>
                 <span class="hidden sm:inline">Settings</span>
             </button>
 
-            <div class="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 min-w-0">
-                <div id="game-status-indicator" class="flex items-center space-x-2 bg-slate-800/90 px-3.5 py-1.5 rounded-full border border-slate-700">
-                    <span id="turn-dot" class="w-3 h-3 rounded-full bg-slate-100 inline-block shadow shrink-0"></span>
-                    <span id="status-text" class="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 truncate">White's Turn</span>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 min-w-0">
+                <div id="game-status-indicator" class="flex items-center space-x-1.5 bg-slate-800/90 px-3 py-1 rounded-full border border-slate-700">
+                    <span id="turn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-100 inline-block shadow shrink-0"></span>
+                    <span id="status-text" class="text-[11px] sm:text-sm font-semibold tracking-wide text-slate-200 truncate">White's Turn</span>
                 </div>
-                <span id="ai-source-badge" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[230px]"></span>
+                <span id="ai-source-badge" class="hidden text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[200px] sm:max-w-[240px]"></span>
             </div>
 
-            <button id="toggle-history-btn" onclick="toggleHistoryTab()" class="min-h-[42px] min-w-[42px] flex items-center justify-center space-x-2 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-3.5 py-2 rounded-xl text-sm font-medium transition-all shrink-0">
-                <i class="fa-solid fa-list-ol"></i>
-                <span class="hidden sm:inline">History</span>
-            </button>
+            <div class="flex items-center space-x-1.5 shrink-0">
+                <button onclick="undoMove()" title="Undo Move" class="lg:hidden h-9 w-9 flex items-center justify-center text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs transition-all">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button id="toggle-history-btn" onclick="toggleHistoryTab()" class="h-9 sm:h-10 min-w-[38px] flex items-center justify-center space-x-1.5 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all">
+                    <i class="fa-solid fa-list-ol"></i>
+                    <span class="hidden sm:inline">History</span>
+                </button>
+            </div>
         </header>
 
-        <main class="flex-1 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-2 sm:p-6 gap-4 lg:gap-8 relative">
+        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-1 sm:p-4 gap-3 lg:gap-8 relative overflow-hidden">
             
-            <div class="board-wrapper flex flex-col items-center">
-                <div id="captured-top" class="w-full flex items-center justify-between min-h-[28px] px-1.5 mb-1 text-slate-400 text-xs sm:text-sm">
+            <div id="board-wrapper-box" class="board-wrapper flex flex-col items-center justify-center">
+                <div id="captured-top" class="w-full h-6 sm:h-7 shrink-0 flex items-center justify-between px-1 mb-0.5 text-slate-400 text-xs sm:text-sm">
                     <div class="flex items-center space-x-1.5" id="top-player-info">
                         <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="top-player-name">Opponent</span>
                     </div>
-                    <div id="captured-by-top" class="flex flex-wrap justify-end gap-0.5"></div>
+                    <div id="captured-by-top" class="flex items-center justify-end gap-0.5 overflow-hidden"></div>
                 </div>
 
                 <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
@@ -340,64 +374,66 @@
                     <!-- Dedicated GPU Animation Layer -->
                     <div id="animation-layer"></div>
 
-                    <div id="promotion-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-4 p-4">
-                        <h3 class="text-slate-100 font-bold text-base sm:text-lg">Choose Promotion</h3>
-                        <div id="promotion-choices" class="flex space-x-2.5 sm:space-x-3 bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-xl"></div>
+                    <div id="promotion-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-3 p-4">
+                        <h3 class="text-slate-100 font-bold text-sm sm:text-lg">Choose Promotion</h3>
+                        <div id="promotion-choices" class="flex space-x-2.5 sm:space-x-3 bg-slate-800 p-2.5 sm:p-3 rounded-2xl border border-slate-700 shadow-xl"></div>
                     </div>
 
-                    <div id="game-over-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-4 sm:p-6 text-center">
-                        <div class="bg-slate-900 border border-slate-800 p-5 sm:p-8 rounded-2xl max-w-sm w-full shadow-2xl space-y-3 sm:space-y-4">
-                            <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-4xl sm:text-5xl mb-1"></i>
-                            <h2 id="game-over-title" class="text-xl sm:text-2xl font-bold text-slate-100">Checkmate!</h2>
+                    <div id="game-over-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-3 sm:p-6 text-center">
+                        <div class="bg-slate-900 border border-slate-800 p-4 sm:p-7 rounded-2xl max-w-xs sm:max-w-sm w-full shadow-2xl space-y-2.5 sm:space-y-3.5">
+                            <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-3xl sm:text-5xl"></i>
+                            <h2 id="game-over-title" class="text-lg sm:text-2xl font-bold text-slate-100">Checkmate!</h2>
                             <p id="game-over-reason" class="text-slate-400 text-xs sm:text-sm">White won by checkmate.</p>
-                            <div class="pt-3 flex flex-col space-y-2.5">
-                                <button onclick="enterReplayMode()" class="min-h-[46px] w-full py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] border border-amber-500/40 text-amber-400 font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 text-sm">
+                            <div class="pt-2 flex flex-col space-y-2">
+                                <button onclick="enterReplayMode()" class="h-10 sm:h-11 w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] border border-amber-500/40 text-amber-400 font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 text-xs sm:text-sm">
                                     <i class="fa-solid fa-film"></i>
-                                    <span>Review / Replay Game</span>
+                                    <span>Review / Replay Match</span>
                                 </button>
-                                <button onclick="restartGame()" class="min-h-[46px] w-full py-2.5 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-xl transition-all text-sm">Play Again</button>
-                                <button onclick="returnToSettings()" class="min-h-[46px] w-full py-2.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-xl transition-all text-sm">Settings</button>
+                                <button onclick="restartGame()" class="h-10 sm:h-11 w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-xl transition-all text-xs sm:text-sm">Play Again</button>
+                                <button onclick="returnToSettings()" class="h-10 sm:h-11 w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-xl transition-all text-xs sm:text-sm">Settings</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div id="captured-bottom" class="w-full flex items-center justify-between min-h-[28px] px-1.5 mt-1 text-slate-400 text-xs sm:text-sm">
+                <div id="captured-bottom" class="w-full h-6 sm:h-7 shrink-0 flex items-center justify-between px-1 mt-0.5 text-slate-400 text-xs sm:text-sm">
                     <div class="flex items-center space-x-1.5" id="bottom-player-info">
                         <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="bottom-player-name">You</span>
                     </div>
-                    <div id="captured-by-bottom" class="flex flex-wrap justify-end gap-0.5"></div>
+                    <div id="captured-by-bottom" class="flex items-center justify-end gap-0.5 overflow-hidden"></div>
                 </div>
 
-                <div id="replay-bar" class="hidden w-full mt-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1.5 shadow-lg">
+                <!-- Post-Match Replay Controls Bar (Hidden During Active Match) -->
+                <div id="replay-bar" class="hidden w-full mt-1.5 bg-slate-900/95 border border-slate-800 rounded-xl p-1.5 flex items-center justify-between gap-1 shadow-lg shrink-0">
                     <div class="flex items-center space-x-1">
-                        <button onclick="replayJumpStart()" title="Start of Game" class="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayJumpStart()" title="Start of Match" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-backward-fast text-xs"></i>
                         </button>
-                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-backward-step text-xs"></i>
                         </button>
-                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-11 h-10 sm:w-10 sm:h-9 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
+                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-10 h-9 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
                             <i id="replay-play-icon" class="fa-solid fa-play text-xs"></i>
                         </button>
-                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-forward-step text-xs"></i>
                         </button>
-                        <button onclick="replayJumpEnd()" title="Latest Position" class="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayJumpEnd()" title="End of Match" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-forward-fast text-xs"></i>
                         </button>
                     </div>
                     <div class="flex items-center space-x-1.5">
-                        <span id="replay-step-label" class="text-[11px] sm:text-xs font-mono text-slate-400 px-1.5">0 / 0</span>
-                        <button id="exit-replay-btn" onclick="exitReplayMode()" class="hidden min-h-[36px] px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs transition-all">
-                            Resume
+                        <span id="replay-step-label" class="text-[11px] font-mono text-slate-400 px-1">0 / 0</span>
+                        <button id="exit-replay-btn" onclick="exitReplayMode()" class="hidden h-8 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs transition-all">
+                            Summary
                         </button>
                     </div>
                 </div>
             </div>
 
-            <div id="history-panel" class="hidden lg:flex w-full max-w-[540px] lg:w-80 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-col h-[320px] lg:h-[520px] transition-all">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
+            <!-- History Panel (Overlay Drawer on Mobile so it never pushes viewport height; Side Card on Desktop) -->
+            <div id="history-panel" class="hidden lg:flex fixed lg:static inset-x-3 bottom-3 top-14 lg:inset-auto z-30 lg:z-auto w-auto lg:w-80 bg-slate-900/95 lg:bg-slate-900 backdrop-blur-md border border-slate-800 rounded-2xl p-4 shadow-2xl lg:shadow-xl flex-col lg:h-[520px] transition-all">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3 shrink-0">
                     <h3 class="font-bold text-slate-200 flex items-center space-x-2 text-sm sm:text-base">
                         <i class="fa-solid fa-clock-rotate-left text-amber-500"></i>
                         <span>Move History</span>
@@ -410,16 +446,16 @@
                     </div>
                 </div>
                 
-                <div id="move-history-list" class="flex-1 overflow-y-auto space-y-1.5 pr-1 font-mono text-sm">
+                <div id="move-history-list" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-1 font-mono text-sm">
                     <div class="text-center text-slate-500 py-8 text-xs italic">No moves played yet</div>
                 </div>
 
-                <div class="pt-3 border-t border-slate-800 flex justify-between gap-2">
-                    <button onclick="undoMove()" title="Undo Move (Ctrl+Z)" class="min-h-[44px] flex-1 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
+                <div class="pt-3 border-t border-slate-800 flex justify-between gap-2 shrink-0">
+                    <button onclick="undoMove()" title="Undo Move (Ctrl+Z)" class="h-10 flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
                         <i class="fa-solid fa-rotate-left"></i>
                         <span>Undo</span>
                     </button>
-                    <button onclick="restartGame()" class="min-h-[44px] flex-1 py-2 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
+                    <button onclick="restartGame()" class="h-10 flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
                         <i class="fa-solid fa-arrows-rotate"></i>
                         <span>Restart</span>
                     </button>
@@ -427,7 +463,6 @@
             </div>
 
         </main>
-        <div class="h-1"></div>
     </div>
 
     <script>
@@ -451,7 +486,7 @@
         let aiMoveTimeout = null;
         let lastAiSourceNote = '';
 
-        // Replay State
+        // Post-Match Replay State
         let isReplayMode = false;
         let replayIndex = 0;
         let replayAutoInterval = null;
@@ -484,8 +519,8 @@
         }
 
         function getSquareGridCoords(squareName) {
-            const fileIdx = squareName.charCodeAt(0) - 97; // 0..7 (a..h)
-            const rankIdx = parseInt(squareName[1], 10) - 1; // 0..7 (1..8)
+            const fileIdx = squareName.charCodeAt(0) - 97;
+            const rankIdx = parseInt(squareName[1], 10) - 1;
             const flipped = isBoardFlipped();
             const col = flipped ? (7 - fileIdx) : fileIdx;
             const row = flipped ? rankIdx : (7 - rankIdx);
@@ -505,7 +540,6 @@
                     finalPiece: moveResult.promotion || moveResult.piece
                 });
 
-                // Castling rook companion glide
                 if (moveResult.flags && moveResult.flags.includes('k')) {
                     const rank = moveResult.color === 'w' ? '1' : '8';
                     descriptors.push({
@@ -526,7 +560,6 @@
                     });
                 }
             } else {
-                // Reverse animation for Undo / Replay Step Back
                 descriptors.push({
                     from: moveResult.to,
                     to: moveResult.from,
@@ -560,7 +593,7 @@
         }
 
         function animateMoveTransition(moveResult, options = {}) {
-            const { reverse = false, durationMs = 230, capturedBeforeMove = null } = options;
+            const { reverse = false, durationMs = 230 } = options;
             const layer = document.getElementById('animation-layer');
             const boardEl = document.getElementById('chess-board');
             if (!layer || !boardEl || !moveResult) return Promise.resolve();
@@ -571,7 +604,6 @@
             layer.innerHTML = '';
             isAnimatingMove = true;
 
-            // Keep any captured piece visible underneath until the sliding piece arrives
             if (!reverse && moveResult.captured) {
                 const capSquare = moveResult.flags && moveResult.flags.includes('e')
                     ? moveResult.to[0] + moveResult.from[1]
@@ -590,7 +622,6 @@
             const animNodes = [];
 
             descriptors.forEach(desc => {
-                // Hide static destination piece during the slide
                 const destSqEl = boardEl.querySelector(`[data-square="${desc.to}"]`);
                 const destPieceEl = destSqEl ? destSqEl.querySelector('.piece:not(.temp-captured-ghost)') : null;
                 if (destPieceEl) {
@@ -614,7 +645,6 @@
 
                 const deltaCol = endPos.col - startPos.col;
                 const deltaRow = endPos.row - startPos.row;
-                // Percentage relative to wrapper's own size (1 tile = 100% of wrapper width/height)
                 const translateX = deltaCol * 100;
                 const translateY = deltaRow * 100;
 
@@ -622,7 +652,6 @@
             });
 
             return new Promise(resolve => {
-                // Force reflow so browser registers initial position before transitioning
                 void layer.offsetWidth;
 
                 requestAnimationFrame(() => {
@@ -634,7 +663,6 @@
                 });
 
                 setTimeout(() => {
-                    // Remove temporary captured piece ghost and reveal final static pieces
                     boardEl.querySelectorAll('.temp-captured-ghost').forEach(el => el.remove());
                     animNodes.forEach(({ destPieceEl }) => {
                         if (destPieceEl) destPieceEl.style.visibility = '';
@@ -998,13 +1026,13 @@
             const aiDiffContainer = document.getElementById('ai-diff-container');
 
             if (mode === 'ai') {
-                aiBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all';
-                pvpBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                aiBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                pvpBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
                 sideContainer.classList.remove('opacity-40', 'pointer-events-none');
                 aiDiffContainer.classList.remove('opacity-40', 'pointer-events-none');
             } else {
-                pvpBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all';
-                aiBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                pvpBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                aiBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
                 sideContainer.classList.add('opacity-40', 'pointer-events-none');
                 aiDiffContainer.classList.add('opacity-40', 'pointer-events-none');
             }
@@ -1016,11 +1044,11 @@
             const bBtn = document.getElementById('side-black-btn');
 
             if (side === 'w') {
-                wBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all';
-                bBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                wBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                bBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
             } else {
-                bBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium active:scale-[0.98] transition-all';
-                wBtn.className = 'min-h-[48px] flex items-center justify-center space-x-2 p-3.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                bBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                wBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
             }
         }
 
@@ -1030,9 +1058,9 @@
                 const btn = document.getElementById(`diff-${d}-btn`);
                 if (!btn) return;
                 if (d === diff) {
-                    btn.className = 'min-h-[48px] p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all';
+                    btn.className = 'h-10 sm:h-12 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all';
                 } else {
-                    btn.className = 'min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
+                    btn.className = 'h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
                 }
             });
         }
@@ -1051,10 +1079,10 @@
             config.sound = enabled;
             const icon = document.getElementById('sound-icon');
             if (enabled) {
-                icon.className = 'fa-solid fa-volume-high text-amber-400 text-xl w-6 text-center';
+                icon.className = 'fa-solid fa-volume-high text-amber-400 text-base sm:text-xl w-5 text-center shrink-0';
                 audio.init();
             } else {
-                icon.className = 'fa-solid fa-volume-xmark text-slate-500 text-xl w-6 text-center';
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500 text-base sm:text-xl w-5 text-center shrink-0';
             }
         }
 
@@ -1105,9 +1133,11 @@
         function toggleHistoryTab() {
             const panel = document.getElementById('history-panel');
             panel.classList.toggle('hidden');
-            if (!panel.classList.contains('hidden')) {
-                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
+        }
+
+        // --- POST-MATCH ONLY REPLAY SYSTEM ---
+        function isMatchFinished() {
+            return game && game.game_over();
         }
 
         function buildReplayInstance(targetStep) {
@@ -1121,6 +1151,9 @@
         }
 
         function enterReplayMode(stepIndex = null) {
+            // Strictly disabled until the match is over
+            if (!isMatchFinished()) return;
+
             const totalMoves = game.history().length;
             if (totalMoves === 0) return;
 
@@ -1146,12 +1179,13 @@
             renderBoard();
             updateUI();
 
-            if (game.game_over()) {
+            if (isMatchFinished()) {
                 document.getElementById('game-over-modal').classList.remove('hidden');
             }
         }
 
         function replayJumpStart() {
+            if (!isMatchFinished()) return;
             const total = game.history().length;
             if (total === 0) return;
             stopReplayAutoPlay();
@@ -1163,6 +1197,7 @@
         }
 
         async function replayStepBack() {
+            if (!isMatchFinished()) return;
             const total = game.history().length;
             if (total === 0 || isAnimatingMove) return;
             stopReplayAutoPlay();
@@ -1184,6 +1219,7 @@
         }
 
         async function replayStepForward() {
+            if (!isMatchFinished()) return;
             const total = game.history().length;
             if (!isReplayMode || replayIndex >= total || isAnimatingMove) {
                 if (replayIndex >= total) stopReplayAutoPlay();
@@ -1208,20 +1244,19 @@
         }
 
         function replayJumpEnd() {
+            if (!isMatchFinished()) return;
             const total = game.history().length;
             if (total === 0) return;
             stopReplayAutoPlay();
             clearAnimationLayer();
+            if (!isReplayMode) isReplayMode = true;
             replayIndex = total;
-            if (!game.game_over()) {
-                exitReplayMode();
-            } else {
-                renderBoard();
-                updateUI();
-            }
+            renderBoard();
+            updateUI();
         }
 
         function toggleReplayAutoPlay() {
+            if (!isMatchFinished()) return;
             const total = game.history().length;
             if (total === 0) return;
 
@@ -1239,7 +1274,7 @@
 
             document.getElementById('replay-play-icon').className = 'fa-solid fa-pause text-xs';
             replayAutoInterval = setInterval(() => {
-                if (replayIndex < game.history().length) {
+                if (isMatchFinished() && replayIndex < game.history().length) {
                     replayStepForward();
                 } else {
                     stopReplayAutoPlay();
@@ -1260,7 +1295,7 @@
             const boardContainer = document.getElementById('chess-board');
             boardContainer.innerHTML = '';
 
-            const activeBoardGame = isReplayMode ? buildReplayInstance(replayIndex) : game;
+            const activeBoardGame = (isMatchFinished() && isReplayMode) ? buildReplayInstance(replayIndex) : game;
             const flipped = isBoardFlipped();
             const rows = flipped ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
             const cols = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
@@ -1959,15 +1994,20 @@
         }
 
         function updateUI() {
-            const activeBoardGame = isReplayMode ? buildReplayInstance(replayIndex) : game;
+            const matchEnded = isMatchFinished();
+            if (!matchEnded && isReplayMode) {
+                isReplayMode = false;
+            }
+
+            const activeBoardGame = (matchEnded && isReplayMode) ? buildReplayInstance(replayIndex) : game;
             const turnDot = document.getElementById('turn-dot');
             const statusText = document.getElementById('status-text');
             const sourceBadge = document.getElementById('ai-source-badge');
             const isWhiteTurn = activeBoardGame.turn() === 'w';
 
-            turnDot.className = `w-3 h-3 rounded-full inline-block shadow ${isWhiteTurn ? 'bg-slate-100' : 'bg-slate-900 border border-slate-600'}`;
+            turnDot.className = `w-2.5 h-2.5 rounded-full inline-block shadow shrink-0 ${isWhiteTurn ? 'bg-slate-100' : 'bg-slate-900 border border-slate-600'}`;
             
-            if (isReplayMode) {
+            if (matchEnded && isReplayMode) {
                 statusText.innerText = `Replay (${replayIndex}/${game.history().length})`;
             } else if (isAiThinking) {
                 statusText.innerText = `Engine Calculating...`;
@@ -1986,15 +2026,18 @@
                 }
             }
 
+            // Show replay controls ONLY after a match is finished
             const totalMoves = game.history().length;
             const replayBar = document.getElementById('replay-bar');
+            const boardWrapperBox = document.getElementById('board-wrapper-box');
             const replayStepLabel = document.getElementById('replay-step-label');
             const exitReplayBtn = document.getElementById('exit-replay-btn');
 
-            if (totalMoves > 0) {
+            if (matchEnded && totalMoves > 0) {
                 replayBar.classList.remove('hidden');
+                boardWrapperBox.classList.add('has-replay-bar');
                 const currentStep = isReplayMode ? replayIndex : totalMoves;
-                replayStepLabel.innerText = `Move ${currentStep} / ${totalMoves}`;
+                replayStepLabel.innerText = `${currentStep} / ${totalMoves}`;
                 if (isReplayMode) {
                     exitReplayBtn.classList.remove('hidden');
                 } else {
@@ -2002,6 +2045,7 @@
                 }
             } else {
                 replayBar.classList.add('hidden');
+                boardWrapperBox.classList.remove('has-replay-bar');
             }
 
             const historyList = document.getElementById('move-history-list');
@@ -2013,7 +2057,7 @@
                 historyList.innerHTML = '<div class="text-center text-slate-500 py-8 text-xs italic">No moves played yet</div>';
             } else {
                 historyList.innerHTML = '';
-                const activeStep = isReplayMode ? replayIndex : fullHistory.length;
+                const activeStep = (matchEnded && isReplayMode) ? replayIndex : fullHistory.length;
 
                 for (let i = 0; i < fullHistory.length; i += 2) {
                     const moveNum = Math.floor(i / 2) + 1;
@@ -2031,21 +2075,19 @@
                     numSpan.innerText = `${moveNum}.`;
 
                     const wSpan = document.createElement('button');
-                    wSpan.className = `min-h-[34px] flex-1 text-left px-2 py-1 rounded font-semibold transition-colors ${whiteActive ? 'bg-amber-500/25 text-amber-300' : 'text-slate-200 hover:bg-slate-700/60'}`;
+                    wSpan.disabled = !matchEnded;
+                    wSpan.className = `min-h-[34px] flex-1 text-left px-2 py-1 rounded font-semibold transition-colors ${whiteActive ? 'bg-amber-500/25 text-amber-300' : 'text-slate-200'} ${matchEnded ? 'hover:bg-slate-700/60 cursor-pointer' : 'cursor-default'}`;
                     wSpan.innerText = whiteMove;
-                    wSpan.onclick = () => {
-                        if (i + 1 === fullHistory.length && !game.game_over()) exitReplayMode();
-                        else enterReplayMode(i + 1);
-                    };
+                    if (matchEnded) {
+                        wSpan.onclick = () => enterReplayMode(i + 1);
+                    }
 
                     const bSpan = document.createElement('button');
-                    bSpan.className = `min-h-[34px] flex-1 text-left px-2 py-1 rounded font-semibold transition-colors ${blackMove ? (blackActive ? 'bg-amber-500/25 text-amber-300' : 'text-slate-400 hover:bg-slate-700/60') : 'pointer-events-none'}`;
+                    bSpan.disabled = !matchEnded || !blackMove;
+                    bSpan.className = `min-h-[34px] flex-1 text-left px-2 py-1 rounded font-semibold transition-colors ${blackMove ? (blackActive ? 'bg-amber-500/25 text-amber-300' : 'text-slate-400') : 'pointer-events-none'} ${matchEnded && blackMove ? 'hover:bg-slate-700/60 cursor-pointer' : 'cursor-default'}`;
                     bSpan.innerText = blackMove;
-                    if (blackMove) {
-                        bSpan.onclick = () => {
-                            if (i + 2 === fullHistory.length && !game.game_over()) exitReplayMode();
-                            else enterReplayMode(i + 2);
-                        };
+                    if (matchEnded && blackMove) {
+                        bSpan.onclick = () => enterReplayMode(i + 2);
                     }
 
                     row.appendChild(numSpan);
@@ -2111,7 +2153,7 @@
         }
 
         async function undoMove() {
-            if (isReplayMode) exitReplayMode();
+            if (isReplayMode || isMatchFinished()) return;
             if (isAiThinking || isAnimatingMove || game.history().length === 0) return;
 
             let lastUndone = null;
@@ -2161,6 +2203,7 @@
 
         function handleGameOver() {
             audio.playGameOver();
+            updateUI();
             const modal = document.getElementById('game-over-modal');
             const title = document.getElementById('game-over-title');
             const reason = document.getElementById('game-over-reason');
@@ -2188,9 +2231,11 @@
             if (document.getElementById('game-page').classList.contains('hidden')) return;
 
             if (e.key === 'ArrowLeft') {
+                if (!isMatchFinished()) return;
                 e.preventDefault();
                 replayStepBack();
             } else if (e.key === 'ArrowRight') {
+                if (!isMatchFinished()) return;
                 e.preventDefault();
                 replayStepForward();
             } else if (e.key === 'Escape') {
