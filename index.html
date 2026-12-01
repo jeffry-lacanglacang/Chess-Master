@@ -76,7 +76,7 @@
             justify-content: center;
             cursor: pointer;
             touch-action: manipulation;
-            transition: background-color 0.1s ease;
+            transition: background-color 0.12s ease;
         }
 
         .piece {
@@ -89,6 +89,37 @@
             pointer-events: none;
             will-change: transform;
             transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Floating Animated Piece Layer */
+        #animation-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 25;
+            overflow: visible;
+        }
+
+        .animating-piece {
+            position: absolute;
+            width: 12.5%;
+            height: 12.5%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            will-change: transform;
+            pointer-events: none;
+            filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
+        }
+
+        .animating-piece-inner {
+            width: 86%;
+            height: 86%;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transform: scale(1.08);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         @media (hover: hover) and (pointer: fine) {
@@ -306,6 +337,8 @@
 
                 <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
                     <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
+                    <!-- Dedicated GPU Animation Layer -->
+                    <div id="animation-layer"></div>
 
                     <div id="promotion-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-4 p-4">
                         <h3 class="text-slate-100 font-bold text-base sm:text-lg">Choose Promotion</h3>
@@ -404,7 +437,7 @@
             flipBoard: false,
             theme: 'wood',
             mode: 'ai',
-            aiDifficulty: 'gm', // 'easy', 'medium', 'hard', 'gm'
+            aiDifficulty: 'gm',
             playerSide: 'w',
             onlineDb: true
         };
@@ -414,6 +447,7 @@
         let possibleMoves = [];
         let pendingPromotion = null;
         let isAiThinking = false;
+        let isAnimatingMove = false;
         let aiMoveTimeout = null;
         let lastAiSourceNote = '';
 
@@ -442,11 +476,180 @@
         let searchDeadline = 0;
         let searchAborted = false;
 
+        // --- SMOOTH PIECE GLIDE ANIMATION ENGINE ---
+        function clearAnimationLayer() {
+            const layer = document.getElementById('animation-layer');
+            if (layer) layer.innerHTML = '';
+            isAnimatingMove = false;
+        }
+
+        function getSquareGridCoords(squareName) {
+            const fileIdx = squareName.charCodeAt(0) - 97; // 0..7 (a..h)
+            const rankIdx = parseInt(squareName[1], 10) - 1; // 0..7 (1..8)
+            const flipped = isBoardFlipped();
+            const col = flipped ? (7 - fileIdx) : fileIdx;
+            const row = flipped ? rankIdx : (7 - rankIdx);
+            return { col, row };
+        }
+
+        function buildMoveAnimationDescriptors(moveResult, reverse = false) {
+            if (!moveResult) return [];
+            const descriptors = [];
+
+            if (!reverse) {
+                descriptors.push({
+                    from: moveResult.from,
+                    to: moveResult.to,
+                    color: moveResult.color,
+                    piece: moveResult.piece,
+                    finalPiece: moveResult.promotion || moveResult.piece
+                });
+
+                // Castling rook companion glide
+                if (moveResult.flags && moveResult.flags.includes('k')) {
+                    const rank = moveResult.color === 'w' ? '1' : '8';
+                    descriptors.push({
+                        from: 'h' + rank,
+                        to: 'f' + rank,
+                        color: moveResult.color,
+                        piece: 'r',
+                        finalPiece: 'r'
+                    });
+                } else if (moveResult.flags && moveResult.flags.includes('q')) {
+                    const rank = moveResult.color === 'w' ? '1' : '8';
+                    descriptors.push({
+                        from: 'a' + rank,
+                        to: 'd' + rank,
+                        color: moveResult.color,
+                        piece: 'r',
+                        finalPiece: 'r'
+                    });
+                }
+            } else {
+                // Reverse animation for Undo / Replay Step Back
+                descriptors.push({
+                    from: moveResult.to,
+                    to: moveResult.from,
+                    color: moveResult.color,
+                    piece: moveResult.promotion || moveResult.piece,
+                    finalPiece: moveResult.piece
+                });
+
+                if (moveResult.flags && moveResult.flags.includes('k')) {
+                    const rank = moveResult.color === 'w' ? '1' : '8';
+                    descriptors.push({
+                        from: 'f' + rank,
+                        to: 'h' + rank,
+                        color: moveResult.color,
+                        piece: 'r',
+                        finalPiece: 'r'
+                    });
+                } else if (moveResult.flags && moveResult.flags.includes('q')) {
+                    const rank = moveResult.color === 'w' ? '1' : '8';
+                    descriptors.push({
+                        from: 'd' + rank,
+                        to: 'a' + rank,
+                        color: moveResult.color,
+                        piece: 'r',
+                        finalPiece: 'r'
+                    });
+                }
+            }
+
+            return descriptors;
+        }
+
+        function animateMoveTransition(moveResult, options = {}) {
+            const { reverse = false, durationMs = 230, capturedBeforeMove = null } = options;
+            const layer = document.getElementById('animation-layer');
+            const boardEl = document.getElementById('chess-board');
+            if (!layer || !boardEl || !moveResult) return Promise.resolve();
+
+            const descriptors = buildMoveAnimationDescriptors(moveResult, reverse);
+            if (descriptors.length === 0) return Promise.resolve();
+
+            layer.innerHTML = '';
+            isAnimatingMove = true;
+
+            // Keep any captured piece visible underneath until the sliding piece arrives
+            if (!reverse && moveResult.captured) {
+                const capSquare = moveResult.flags && moveResult.flags.includes('e')
+                    ? moveResult.to[0] + moveResult.from[1]
+                    : moveResult.to;
+                const capSqEl = boardEl.querySelector(`[data-square="${capSquare}"]`);
+                if (capSqEl && !capSqEl.querySelector('.temp-captured-ghost')) {
+                    const enemyColor = moveResult.color === 'w' ? 'b' : 'w';
+                    const ghost = document.createElement('div');
+                    ghost.className = 'piece temp-captured-ghost';
+                    ghost.style.backgroundImage = `url('${pieceSvgs[enemyColor][moveResult.captured]}')`;
+                    ghost.style.zIndex = '8';
+                    capSqEl.appendChild(ghost);
+                }
+            }
+
+            const animNodes = [];
+
+            descriptors.forEach(desc => {
+                // Hide static destination piece during the slide
+                const destSqEl = boardEl.querySelector(`[data-square="${desc.to}"]`);
+                const destPieceEl = destSqEl ? destSqEl.querySelector('.piece:not(.temp-captured-ghost)') : null;
+                if (destPieceEl) {
+                    destPieceEl.style.visibility = 'hidden';
+                }
+
+                const startPos = getSquareGridCoords(desc.from);
+                const endPos = getSquareGridCoords(desc.to);
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'animating-piece';
+                wrapper.style.left = `${startPos.col * 12.5}%`;
+                wrapper.style.top = `${startPos.row * 12.5}%`;
+                wrapper.style.transform = 'translate3d(0px, 0px, 0px)';
+
+                const inner = document.createElement('div');
+                inner.className = 'animating-piece-inner';
+                inner.style.backgroundImage = `url('${pieceSvgs[desc.color][desc.piece]}')`;
+                wrapper.appendChild(inner);
+                layer.appendChild(wrapper);
+
+                const deltaCol = endPos.col - startPos.col;
+                const deltaRow = endPos.row - startPos.row;
+                // Percentage relative to wrapper's own size (1 tile = 100% of wrapper width/height)
+                const translateX = deltaCol * 100;
+                const translateY = deltaRow * 100;
+
+                animNodes.push({ wrapper, inner, destPieceEl, translateX, translateY });
+            });
+
+            return new Promise(resolve => {
+                // Force reflow so browser registers initial position before transitioning
+                void layer.offsetWidth;
+
+                requestAnimationFrame(() => {
+                    animNodes.forEach(({ wrapper, inner, translateX, translateY }) => {
+                        wrapper.style.transition = `transform ${durationMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+                        wrapper.style.transform = `translate3d(${translateX}%, ${translateY}%, 0)`;
+                        inner.style.transform = 'scale(1)';
+                    });
+                });
+
+                setTimeout(() => {
+                    // Remove temporary captured piece ghost and reveal final static pieces
+                    boardEl.querySelectorAll('.temp-captured-ghost').forEach(el => el.remove());
+                    animNodes.forEach(({ destPieceEl }) => {
+                        if (destPieceEl) destPieceEl.style.visibility = '';
+                    });
+                    layer.innerHTML = '';
+                    isAnimatingMove = false;
+                    resolve();
+                }, durationMs + 15);
+            });
+        }
+
         // --- INITIALIZE IN-BROWSER STOCKFISH ENGINE (WEB WORKER) ---
         function initStockfishWorker() {
             if (sfWorker) return;
             try {
-                // Cross-origin Blob worker importing Stockfish.js from cdnjs
                 const workerCode = `
                     importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
                 `;
@@ -862,6 +1065,7 @@
         function startGame() {
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopReplayAutoPlay();
+            clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
             replayIndex = 0;
@@ -891,6 +1095,7 @@
         function returnToSettings() {
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopReplayAutoPlay();
+            clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
             document.getElementById('game-page').classList.add('hidden');
@@ -919,6 +1124,7 @@
             const totalMoves = game.history().length;
             if (totalMoves === 0) return;
 
+            clearAnimationLayer();
             document.getElementById('game-over-modal').classList.add('hidden');
             isReplayMode = true;
             selectedSquare = null;
@@ -931,6 +1137,7 @@
 
         function exitReplayMode() {
             stopReplayAutoPlay();
+            clearAnimationLayer();
             isReplayMode = false;
             replayIndex = game.history().length;
             selectedSquare = null;
@@ -948,31 +1155,38 @@
             const total = game.history().length;
             if (total === 0) return;
             stopReplayAutoPlay();
+            clearAnimationLayer();
             if (!isReplayMode) isReplayMode = true;
             replayIndex = 0;
             renderBoard();
             updateUI();
         }
 
-        function replayStepBack() {
+        async function replayStepBack() {
             const total = game.history().length;
-            if (total === 0) return;
+            if (total === 0 || isAnimatingMove) return;
             stopReplayAutoPlay();
-            if (!isReplayMode) {
-                isReplayMode = true;
-                replayIndex = Math.max(0, total - 1);
-            } else {
-                replayIndex = Math.max(0, replayIndex - 1);
-            }
+
+            const hist = game.history({ verbose: true });
+            const prevStep = !isReplayMode ? total : replayIndex;
+            if (prevStep <= 0) return;
+
+            const undoneMove = hist[prevStep - 1];
+            isReplayMode = true;
+            replayIndex = prevStep - 1;
+
             audio.playMove();
             renderBoard();
             updateUI();
+            if (undoneMove) {
+                await animateMoveTransition(undoneMove, { reverse: true, durationMs: 190 });
+            }
         }
 
-        function replayStepForward() {
+        async function replayStepForward() {
             const total = game.history().length;
-            if (!isReplayMode || replayIndex >= total) {
-                stopReplayAutoPlay();
+            if (!isReplayMode || replayIndex >= total || isAnimatingMove) {
+                if (replayIndex >= total) stopReplayAutoPlay();
                 return;
             }
             replayIndex++;
@@ -984,6 +1198,10 @@
             renderBoard();
             updateUI();
 
+            if (move) {
+                await animateMoveTransition(move, { reverse: false, durationMs: 210 });
+            }
+
             if (replayIndex >= total) {
                 stopReplayAutoPlay();
             }
@@ -993,6 +1211,7 @@
             const total = game.history().length;
             if (total === 0) return;
             stopReplayAutoPlay();
+            clearAnimationLayer();
             replayIndex = total;
             if (!game.game_over()) {
                 exitReplayMode();
@@ -1110,7 +1329,7 @@
         }
 
         function handleSquareClick(square) {
-            if (isReplayMode || isAiThinking || game.game_over()) return;
+            if (isReplayMode || isAiThinking || isAnimatingMove || game.game_over()) return;
             if (config.mode === 'ai' && game.turn() !== config.playerSide) return;
 
             const pieceOnSquare = game.get(square);
@@ -1125,9 +1344,10 @@
                         return;
                     }
 
-                    executeMove({ from: selectedSquare, to: square });
+                    const fromSq = selectedSquare;
                     selectedSquare = null;
                     possibleMoves = [];
+                    executeMove({ from: fromSq, to: square });
                     return;
                 }
             }
@@ -1143,7 +1363,7 @@
             renderBoard();
         }
 
-        function executeMove(moveObj) {
+        async function executeMove(moveObj) {
             const moveResult = game.move(moveObj);
             if (moveResult) {
                 replayIndex = game.history().length;
@@ -1160,6 +1380,7 @@
 
                 renderBoard();
                 updateUI();
+                await animateMoveTransition(moveResult, { reverse: false, durationMs: 220 });
 
                 if (game.game_over()) {
                     handleGameOver();
@@ -1194,10 +1415,11 @@
                 btn.onclick = () => {
                     modal.classList.add('hidden');
                     if (pendingPromotion) {
-                        executeMove({ from: pendingPromotion.from, to: pendingPromotion.to, promotion: p });
+                        const promoMove = { from: pendingPromotion.from, to: pendingPromotion.to, promotion: p };
                         pendingPromotion = null;
                         selectedSquare = null;
                         possibleMoves = [];
+                        executeMove(promoMove);
                     }
                 };
                 const img = document.createElement('img');
@@ -1248,7 +1470,6 @@
             }
         }
 
-        // 1. Lichess 7-Piece Syzygy Tablebase (mathematically solved endgames)
         async function queryOnlineTablebaseMove(fen) {
             if (countPiecesOnBoard() > 7) return null;
 
@@ -1282,7 +1503,6 @@
             return sorted[0].uci;
         }
 
-        // 2. Lichess Cloud Eval (deep precomputed multi-PV Stockfish analysis)
         async function queryLichessCloudEval(fen) {
             if (config.aiDifficulty === 'easy' || config.aiDifficulty === 'medium') return null;
 
@@ -1309,7 +1529,6 @@
             };
         }
 
-        // 3. Chess-API.com Stockfish 19 Remote Engine (up to Depth 18-20)
         async function queryStockfish19Cloud(fen) {
             if (config.aiDifficulty === 'easy') return null;
 
@@ -1344,7 +1563,6 @@
             };
         }
 
-        // 4. Lichess Opening Explorer (Masters & 2000+ Rated Games)
         async function queryOnlineOpeningMove(fen, aiColor) {
             const moveCount = game.history().length;
             if (moveCount > 24) return null;
@@ -1394,73 +1612,74 @@
                 const tbMove = game.move(uciToMoveObj(tbUci));
                 if (tbMove) {
                     lastAiSourceNote = 'Syzygy Tablebase';
-                    finalizeAIMove(tbMove);
+                    await finalizeAIMove(tbMove);
                     return;
                 }
             }
 
-            // Tier 2: Opening Book (first 16 plies for natural GM repertoire variety)
+            // Tier 2: Opening Book
             if (game.history().length <= 16) {
                 const openingUci = await queryOnlineOpeningMove(fen, aiColor);
                 if (openingUci) {
                     const opMove = game.move(uciToMoveObj(openingUci));
                     if (opMove) {
                         lastAiSourceNote = 'Master Book';
-                        finalizeAIMove(opMove);
+                        await finalizeAIMove(opMove);
                         return;
                     }
                 }
             }
 
-            // Tier 3: Lichess Cloud Eval (deep precomputed Stockfish analysis)
+            // Tier 3: Lichess Cloud Eval
             const cloudEval = await queryLichessCloudEval(fen);
             if (cloudEval) {
                 const ceMove = game.move(uciToMoveObj(cloudEval.uci));
                 if (ceMove) {
                     lastAiSourceNote = cloudEval.label;
-                    finalizeAIMove(ceMove);
+                    await finalizeAIMove(ceMove);
                     return;
                 }
             }
 
-            // Tier 4: Stockfish 19 Cloud Engine (Depth 15–18+)
+            // Tier 4: Stockfish 19 Cloud Engine
             const sf19Cloud = await queryStockfish19Cloud(fen);
             if (sf19Cloud) {
                 const sf19Move = game.move(uciToMoveObj(sf19Cloud.uci));
                 if (sf19Move) {
                     lastAiSourceNote = sf19Cloud.label;
-                    finalizeAIMove(sf19Move);
+                    await finalizeAIMove(sf19Move);
                     return;
                 }
             }
 
-            // Tier 5: Local In-Browser Stockfish Web Worker (Offline / Instant WASM/JS)
+            // Tier 5: Local In-Browser Stockfish Web Worker
             const localSf = await queryLocalStockfishWorker(fen, config.aiDifficulty);
             if (localSf && localSf.uci) {
                 const sfLocalMove = game.move(uciToMoveObj(localSf.uci));
                 if (sfLocalMove) {
                     lastAiSourceNote = `Stockfish Local ${localSf.info || ''}`.trim();
-                    finalizeAIMove(sfLocalMove);
+                    await finalizeAIMove(sfLocalMove);
                     return;
                 }
             }
 
-            // Tier 6: Built-In Tapered PeSTO Alpha-Beta + PVS + LMR Engine (Zero-dependency fallback)
-            runBuiltInSearchEngine(aiColor);
+            // Tier 6: Built-In Tapered PeSTO Alpha-Beta Engine
+            await runBuiltInSearchEngine(aiColor);
         }
 
-        function finalizeAIMove(moveResult) {
+        async function finalizeAIMove(moveResult) {
             replayIndex = game.history().length;
             if (moveResult.captured) audio.playCapture();
             else audio.playMove();
             if (game.in_check()) audio.playCheck();
             renderBoard();
             updateUI();
+            await animateMoveTransition(moveResult, { reverse: false, durationMs: 240 });
             if (game.game_over()) handleGameOver();
         }
 
-        // --- TIER 6: BUILT-IN FALLBACK ENGINE (PeSTO + PVS + LMR + QUIESCENCE) ---
-        function runBuiltInSearchEngine(aiColor) {
+        // --- TIER 6: BUILT-IN FALLBACK ENGINE ---
+        async function runBuiltInSearchEngine(aiColor) {
             const legalMoves = game.moves({ verbose: true });
             if (legalMoves.length === 0) return;
 
@@ -1470,7 +1689,7 @@
                     ? orderedEasy[Math.floor(Math.random() * Math.min(3, orderedEasy.length))]
                     : orderedEasy[Math.floor(Math.random() * orderedEasy.length)];
                 lastAiSourceNote = 'Fallback Engine';
-                executeMove(chosenEasy);
+                await executeMove(chosenEasy);
                 return;
             }
 
@@ -1529,7 +1748,7 @@
             }
 
             lastAiSourceNote = `PeSTO D${completedDepth} (${(searchNodes / 1000).toFixed(1)}k)`;
-            executeMove(bestMoveOverall);
+            await executeMove(bestMoveOverall);
         }
 
         function isSameMove(a, b) {
@@ -1692,7 +1911,6 @@
 
                 let score;
                 const isQuiet = !move.captured && !move.promotion;
-                // Late Move Reduction (LMR) + Principal Variation Search (PVS)
                 if (i >= 3 && depth >= 3 && isQuiet && !inCheck) {
                     score = -negamax(depth - 2, -alpha - 1, -alpha, perspectiveColor, useQuiescence, ply + 1);
                     if (!searchAborted && score > alpha) {
@@ -1892,18 +2110,19 @@
             });
         }
 
-        function undoMove() {
+        async function undoMove() {
             if (isReplayMode) exitReplayMode();
-            if (isAiThinking || game.history().length === 0) return;
+            if (isAiThinking || isAnimatingMove || game.history().length === 0) return;
 
+            let lastUndone = null;
             if (config.mode === 'ai') {
                 if (config.playerSide === 'b' && game.history().length < 2) return;
-                game.undo();
+                lastUndone = game.undo();
                 if (game.turn() !== config.playerSide && game.history().length > 0) {
-                    game.undo();
+                    lastUndone = game.undo();
                 }
             } else {
-                game.undo();
+                lastUndone = game.undo();
             }
 
             replayIndex = game.history().length;
@@ -1911,11 +2130,16 @@
             possibleMoves = [];
             renderBoard();
             updateUI();
+
+            if (lastUndone) {
+                await animateMoveTransition(lastUndone, { reverse: true, durationMs: 190 });
+            }
         }
 
         function restartGame() {
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopReplayAutoPlay();
+            clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
             replayIndex = 0;
