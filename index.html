@@ -38,7 +38,6 @@
             padding-right: var(--sar);
         }
 
-        /* Custom Scrollbars (Desktop & Android WebView) */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -52,7 +51,6 @@
             border-radius: 4px;
         }
 
-        /* Responsive Board Sizing for Android Portrait, Landscape & Desktop */
         .board-wrapper {
             width: min(94vw, 540px, 58dvh);
             max-width: 100%;
@@ -70,7 +68,6 @@
             }
         }
 
-        /* Chess Board Styles */
         .board-square {
             position: relative;
             aspect-ratio: 1 / 1;
@@ -94,7 +91,6 @@
             transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
 
-        /* Desktop-only hover feedback (prevents sticky hover on Android) */
         @media (hover: hover) and (pointer: fine) {
             .board-square:hover .piece {
                 transform: scale(1.07);
@@ -105,7 +101,6 @@
             transform: scale(0.95);
         }
 
-        /* Move highlight overlay */
         .possible-move::after {
             content: '';
             position: absolute;
@@ -139,7 +134,6 @@
             background-color: rgba(239, 68, 68, 0.58) !important;
         }
 
-        /* Themes */
         .theme-wood .light-square { background-color: #f0d9b5; color: #b58863; }
         .theme-wood .dark-square { background-color: #b58863; color: #f0d9b5; }
         
@@ -157,7 +151,6 @@
 
     <!-- PAGE 1: SETTINGS PAGE -->
     <div id="settings-page" class="min-h-[100dvh] flex flex-col justify-between p-4 sm:p-8 max-w-4xl mx-auto w-full transition-all duration-300">
-        <!-- Header -->
         <header class="text-center my-3 sm:my-6">
             <div class="inline-flex items-center justify-center space-x-3 mb-2">
                 <i class="fa-solid fa-chess-king text-amber-500 text-3xl sm:text-4xl"></i>
@@ -165,10 +158,9 @@
                     CHESS MASTER
                 </h1>
             </div>
-            <p class="text-slate-400 text-xs sm:text-base">Online opening &amp; endgame databases + fast alpha-beta engine</p>
+            <p class="text-slate-400 text-xs sm:text-base">Stockfish 19 Cloud + Local Stockfish WASM + Syzygy 7-Piece Tablebase</p>
         </header>
 
-        <!-- Main Options Form -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 bg-slate-900/85 border border-slate-800 backdrop-blur-md p-5 sm:p-8 rounded-2xl shadow-2xl">
             
             <!-- Game Mode Selector -->
@@ -203,11 +195,12 @@
 
             <!-- AI Difficulty Selector -->
             <div id="ai-diff-container" class="space-y-2.5">
-                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">AI Difficulty</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="min-h-[48px] p-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
-                    <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="min-h-[48px] p-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium text-sm active:scale-[0.98] transition-all">Medium</button>
-                    <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="min-h-[48px] p-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Hard</button>
+                <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-400">AI Strength</label>
+                <div class="grid grid-cols-4 gap-1.5">
+                    <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
+                    <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Club</button>
+                    <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Master</button>
+                    <button type="button" id="diff-gm-btn" onclick="setAIDifficulty('gm')" class="min-h-[48px] p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all">GM</button>
                 </div>
             </div>
 
@@ -222,13 +215,13 @@
                 </select>
             </div>
 
-            <!-- Online Chess DB Toggle -->
+            <!-- Cloud Stockfish & Tablebase Toggle -->
             <label for="online-db-toggle" class="min-h-[64px] flex items-center justify-between p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                 <div class="flex items-center space-x-3">
-                    <i class="fa-solid fa-database text-amber-400 text-xl w-6 text-center"></i>
+                    <i class="fa-solid fa-cloud-bolt text-amber-400 text-xl w-6 text-center"></i>
                     <div>
-                        <span class="block font-medium text-slate-200 text-sm sm:text-base">Online Move &amp; Endgame DB</span>
-                        <span class="text-xs text-slate-400">Uses Lichess Explorer &amp; Tablebase when online</span>
+                        <span class="block font-medium text-slate-200 text-sm sm:text-base">Stockfish 19 Cloud &amp; DB</span>
+                        <span class="text-xs text-slate-400">Uses Cloud Stockfish 19, Lichess Eval &amp; Tablebase</span>
                     </div>
                 </div>
                 <div class="relative inline-flex items-center">
@@ -269,7 +262,6 @@
 
         </div>
 
-        <!-- Action Button -->
         <div class="mt-6 mb-2 sm:mt-8 sm:mb-4">
             <button onclick="startGame()" class="min-h-[56px] w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-lg sm:text-xl shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-3">
                 <i class="fa-solid fa-play"></i>
@@ -279,10 +271,9 @@
     </div>
 
 
-    <!-- PAGE 2: GAME BOARD PAGE (Hidden by default) -->
+    <!-- PAGE 2: GAME BOARD PAGE -->
     <div id="game-page" class="hidden min-h-[100dvh] flex flex-col justify-between items-center bg-slate-950">
         
-        <!-- Header Bar -->
         <header class="w-full bg-slate-900/95 backdrop-blur border-b border-slate-800 px-3 sm:px-6 py-2.5 flex items-center justify-between z-20 gap-2">
             <button onclick="returnToSettings()" class="min-h-[42px] min-w-[42px] flex items-center justify-center space-x-2 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-3.5 py-2 rounded-xl text-sm font-medium transition-all shrink-0">
                 <i class="fa-solid fa-gear"></i>
@@ -294,7 +285,7 @@
                     <span id="turn-dot" class="w-3 h-3 rounded-full bg-slate-100 inline-block shadow shrink-0"></span>
                     <span id="status-text" class="text-xs sm:text-sm font-semibold tracking-wide text-slate-200 truncate">White's Turn</span>
                 </div>
-                <span id="ai-source-badge" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[200px]"></span>
+                <span id="ai-source-badge" class="hidden text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[230px]"></span>
             </div>
 
             <button id="toggle-history-btn" onclick="toggleHistoryTab()" class="min-h-[42px] min-w-[42px] flex items-center justify-center space-x-2 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-3.5 py-2 rounded-xl text-sm font-medium transition-all shrink-0">
@@ -303,34 +294,24 @@
             </button>
         </header>
 
-        <!-- Main Board Area & Side Panel Container -->
         <main class="flex-1 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-2 sm:p-6 gap-4 lg:gap-8 relative">
             
-            <!-- Chess Board Box -->
             <div class="board-wrapper flex flex-col items-center">
-                <!-- Captured Pieces Opponent -->
                 <div id="captured-top" class="w-full flex items-center justify-between min-h-[28px] px-1.5 mb-1 text-slate-400 text-xs sm:text-sm">
                     <div class="flex items-center space-x-1.5" id="top-player-info">
-                        <span class="font-semibold text-slate-300 truncate max-w-[160px]" id="top-player-name">Opponent</span>
+                        <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="top-player-name">Opponent</span>
                     </div>
                     <div id="captured-by-top" class="flex flex-wrap justify-end gap-0.5"></div>
                 </div>
 
-                <!-- Board Container -->
                 <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
-                    <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood">
-                        <!-- Squares dynamically created in JS -->
-                    </div>
+                    <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
 
-                    <!-- Overlay for Promotion -->
                     <div id="promotion-modal" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-4 p-4">
                         <h3 class="text-slate-100 font-bold text-base sm:text-lg">Choose Promotion</h3>
-                        <div id="promotion-choices" class="flex space-x-2.5 sm:space-x-3 bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-xl">
-                            <!-- Dynamically generated pieces -->
-                        </div>
+                        <div id="promotion-choices" class="flex space-x-2.5 sm:space-x-3 bg-slate-800 p-3 rounded-2xl border border-slate-700 shadow-xl"></div>
                     </div>
 
-                    <!-- Overlay for Game Over -->
                     <div id="game-over-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-4 sm:p-6 text-center">
                         <div class="bg-slate-900 border border-slate-800 p-5 sm:p-8 rounded-2xl max-w-sm w-full shadow-2xl space-y-3 sm:space-y-4">
                             <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-4xl sm:text-5xl mb-1"></i>
@@ -348,15 +329,13 @@
                     </div>
                 </div>
 
-                <!-- Captured Pieces Player -->
                 <div id="captured-bottom" class="w-full flex items-center justify-between min-h-[28px] px-1.5 mt-1 text-slate-400 text-xs sm:text-sm">
                     <div class="flex items-center space-x-1.5" id="bottom-player-info">
-                        <span class="font-semibold text-slate-300 truncate max-w-[160px]" id="bottom-player-name">You</span>
+                        <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="bottom-player-name">You</span>
                     </div>
                     <div id="captured-by-bottom" class="flex flex-wrap justify-end gap-0.5"></div>
                 </div>
 
-                <!-- Replay Controls Bar (Touch-Friendly 44px Targets) -->
                 <div id="replay-bar" class="hidden w-full mt-2 bg-slate-900/90 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1.5 shadow-lg">
                     <div class="flex items-center space-x-1">
                         <button onclick="replayJumpStart()" title="Start of Game" class="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
@@ -384,7 +363,6 @@
                 </div>
             </div>
 
-            <!-- History Panel (Responsive Drawer on Mobile, Side Card on Desktop) -->
             <div id="history-panel" class="hidden lg:flex w-full max-w-[540px] lg:w-80 bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl flex-col h-[320px] lg:h-[520px] transition-all">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
                     <h3 class="font-bold text-slate-200 flex items-center space-x-2 text-sm sm:text-base">
@@ -419,16 +397,15 @@
         <div class="h-1"></div>
     </div>
 
-    <!-- Application Script -->
     <script>
         // --- APP STATE & CONFIGURATION ---
         const config = {
             sound: true,
             flipBoard: false,
             theme: 'wood',
-            mode: 'ai', // 'ai' or 'pvp'
-            aiDifficulty: 'medium', // 'easy', 'medium', 'hard'
-            playerSide: 'w', // 'w' or 'b'
+            mode: 'ai',
+            aiDifficulty: 'gm', // 'easy', 'medium', 'hard', 'gm'
+            playerSide: 'w',
             onlineDb: true
         };
 
@@ -445,14 +422,118 @@
         let replayIndex = 0;
         let replayAutoInterval = null;
 
-        // Online DB Caches & Search Engine State
+        // Caches & Engine State
+        const cloudStockfishCache = new Map();
+        const lichessCloudEvalCache = new Map();
         const openingDbCache = new Map();
         const tablebaseDbCache = new Map();
+
+        // Stockfish Web Worker State
+        let sfWorker = null;
+        let sfReady = false;
+        let sfPendingResolve = null;
+        let sfBestInfo = { scoreText: '' };
+
+        // Built-in Fallback Search Engine State
         const transpositionTable = new Map();
-        const killerMoves = [[null, null], [null, null], [null, null], [null, null], [null, null], [null, null]];
+        const killerMoves = Array.from({ length: 16 }, () => [null, null]);
+        const historyHeuristic = new Map();
         let searchNodes = 0;
         let searchDeadline = 0;
         let searchAborted = false;
+
+        // --- INITIALIZE IN-BROWSER STOCKFISH ENGINE (WEB WORKER) ---
+        function initStockfishWorker() {
+            if (sfWorker) return;
+            try {
+                // Cross-origin Blob worker importing Stockfish.js from cdnjs
+                const workerCode = `
+                    importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
+                `;
+                const blob = new Blob([workerCode], { type: 'application/javascript' });
+                const workerUrl = URL.createObjectURL(blob);
+                sfWorker = new Worker(workerUrl);
+
+                sfWorker.onmessage = function(e) {
+                    const line = typeof e.data === 'string' ? e.data : (e.data && e.data.data ? e.data.data : '');
+                    if (!line) return;
+
+                    if (line === 'uciok') {
+                        sfWorker.postMessage('setoption name Hash value 32');
+                        sfWorker.postMessage('isready');
+                    } else if (line === 'readyok') {
+                        sfReady = true;
+                    } else if (line.startsWith('info ') && line.includes(' pv ')) {
+                        const depthMatch = line.match(/\bdepth (\d+)/);
+                        const cpMatch = line.match(/\bscore cp (-?\d+)/);
+                        const mateMatch = line.match(/\bscore mate (-?\d+)/);
+                        const d = depthMatch ? depthMatch[1] : '';
+                        if (mateMatch) {
+                            sfBestInfo.scoreText = `D${d} M${mateMatch[1]}`;
+                        } else if (cpMatch) {
+                            const pawns = (parseInt(cpMatch[1], 10) / 100).toFixed(2);
+                            sfBestInfo.scoreText = `D${d} ${pawns >= 0 ? '+' : ''}${pawns}`;
+                        }
+                    } else if (line.startsWith('bestmove ')) {
+                        const parts = line.split(' ');
+                        const bestUci = parts[1];
+                        if (sfPendingResolve) {
+                            const resolve = sfPendingResolve;
+                            sfPendingResolve = null;
+                            resolve({ uci: bestUci, info: sfBestInfo.scoreText });
+                        }
+                    }
+                };
+
+                sfWorker.onerror = function() {
+                    sfReady = false;
+                    sfWorker = null;
+                };
+
+                sfWorker.postMessage('uci');
+            } catch (err) {
+                sfReady = false;
+                sfWorker = null;
+            }
+        }
+
+        function queryLocalStockfishWorker(fen, difficulty) {
+            return new Promise((resolve) => {
+                if (!sfWorker || !sfReady) {
+                    resolve(null);
+                    return;
+                }
+
+                const skillMap = {
+                    easy:   { skill: 2,  movetime: 180, depth: 4 },
+                    medium: { skill: 10, movetime: 550, depth: 10 },
+                    hard:   { skill: 17, movetime: 1100, depth: 15 },
+                    gm:     { skill: 20, movetime: 1800, depth: 20 }
+                };
+                const cfg = skillMap[difficulty] || skillMap.gm;
+
+                sfBestInfo = { scoreText: '' };
+                sfPendingResolve = resolve;
+
+                const safetyTimer = setTimeout(() => {
+                    if (sfPendingResolve) {
+                        sfPendingResolve = null;
+                        try { sfWorker.postMessage('stop'); } catch (_) {}
+                        resolve(null);
+                    }
+                }, cfg.movetime + 900);
+
+                const originalResolve = sfPendingResolve;
+                sfPendingResolve = (res) => {
+                    clearTimeout(safetyTimer);
+                    originalResolve(res);
+                };
+
+                sfWorker.postMessage(`setoption name Skill Level value ${cfg.skill}`);
+                sfWorker.postMessage(`position fen ${fen}`);
+                sfWorker.postMessage(`go movetime ${cfg.movetime} depth ${cfg.depth}`);
+            });
+        }
 
         // Piece Vector Graphics
         const pieceSvgs = {
@@ -474,92 +555,137 @@
             }
         };
 
-        // --- PIECE-SQUARE TABLES (0 = Rank 8 top, 7 = Rank 1 bottom) ---
-        const PIECE_VALUES = { p: 100, n: 320, b: 335, r: 500, q: 920, k: 20000 };
+        // --- PeSTO TAPERED PIECE-SQUARE TABLES (FALLBACK ENGINE) ---
+        const MG_VAL = { p: 82, n: 337, b: 365, r: 477, q: 1025, k: 20000 };
+        const EG_VAL = { p: 94, n: 281, b: 297, r: 512, q: 936, k: 20000 };
+        const PHASE_WEIGHT = { p: 0, n: 1, b: 1, r: 2, q: 4, k: 0 };
 
-        const PST_PAWN = [
+        const MG_PAWN = [
             [  0,   0,   0,   0,   0,   0,   0,   0],
-            [ 55,  55,  55,  55,  55,  55,  55,  55],
-            [ 14,  14,  24,  34,  34,  24,  14,  14],
-            [  6,   8,  14,  28,  28,  14,   8,   6],
-            [  0,   2,   6,  22,  22,   6,   2,   0],
-            [  4,  -4, -10,   4,   4, -10,  -4,   4],
-            [  6,  10,  10, -18, -18,  10,  10,   6],
+            [ 98, 134,  61,  95,  68, 126,  34, -11],
+            [ -6,   7,  26,  31,  65,  56,  25, -20],
+            [-14,  13,   6,  21,  23,  12,  17, -23],
+            [-27,  -2,  -5,  12,  17,   6,  10, -25],
+            [-26,  -4,  -4, -10,   3,   3,  33, -12],
+            [-35,  -1, -20, -23, -15,  24,  38, -22],
             [  0,   0,   0,   0,   0,   0,   0,   0]
         ];
-
-        const PST_KNIGHT = [
-            [-50, -40, -30, -30, -30, -30, -40, -50],
-            [-40, -20,   0,   4,   4,   0, -20, -40],
-            [-30,   4,  12,  18,  18,  12,   4, -30],
-            [-30,   6,  16,  24,  24,  16,   6, -30],
-            [-30,   4,  16,  24,  24,  16,   4, -30],
-            [-30,   6,  12,  18,  18,  12,   6, -30],
-            [-40, -20,   0,   6,   6,   0, -20, -40],
-            [-50, -40, -30, -30, -30, -30, -40, -50]
+        const EG_PAWN = [
+            [  0,   0,   0,   0,   0,   0,   0,   0],
+            [178, 173, 158, 134, 147, 132, 165, 187],
+            [ 94, 100,  85,  67,  56,  53,  82,  84],
+            [ 32,  24,  13,   5,  -2,   4,  17,  17],
+            [ 13,   9,  -3,  -7,  -7,  -8,   3,  -1],
+            [  4,   7,  -6,   1,   0,  -5,  -1,  -8],
+            [ 13,   8,   8,  10,  13,   0,   2,  -7],
+            [  0,   0,   0,   0,   0,   0,   0,   0]
+        ];
+        const MG_KNIGHT = [
+            [-167, -89, -34, -49,  61, -97, -15, -107],
+            [ -73, -41,  72,  36,  23,  62,   7,  -17],
+            [ -47,  60,  37,  65,  84, 129,  73,   44],
+            [  -9,  17,  19,  53,  37,  69,  18,   22],
+            [ -13,   4,  16,  13,  28,  19,  21,   -8],
+            [ -23,  -9,  12,  10,  19,  17,  25,  -16],
+            [ -29, -53, -12,  -3,  -1,  18, -14,  -19],
+            [-105, -21, -58, -33, -17, -28, -19,  -23]
+        ];
+        const EG_KNIGHT = [
+            [-58, -38, -13, -28, -31, -27, -63, -99],
+            [-25,  -8, -25,  -2,  -9, -25, -24, -52],
+            [-24, -20,  10,   9,  -1,  -9, -19, -41],
+            [-17,   3,  22,  22,  22,  11,   8, -18],
+            [-18,  -6,  16,  25,  16,  17,   4, -18],
+            [-23,  -3,  -1,  15,  10,  -3, -20, -22],
+            [-42, -20, -10,  -5,  -2, -20, -23, -44],
+            [-29, -51, -23, -15, -22, -18, -50, -64]
+        ];
+        const MG_BISHOP = [
+            [-29,   4, -82, -37, -25, -42,   7,  -8],
+            [-26,  16, -18, -13,  30,  59,  18, -47],
+            [-16,  37,  43,  40,  35,  50,  37,  -2],
+            [ -4,   5,  19,  50,  37,  37,   7,  -2],
+            [ -6,  13,  13,  26,  34,  12,  10,   4],
+            [  0,  15,  15,  15,  14,  27,  18,  10],
+            [  4,  15,  16,   0,   7,  21,  33,   1],
+            [-33,  -3, -14, -21, -13, -12, -39, -21]
+        ];
+        const EG_BISHOP = [
+            [-14, -21, -11,  -8, -7,  -9, -17, -24],
+            [ -8,  -4,   7, -12, -3, -13,  -4, -14],
+            [  2,  -8,   0,  -1, -2,   6,   0,   4],
+            [ -3,   9,  12,   9, 14,  10,   3,   2],
+            [ -6,   3,  13,  19,  7,  10,  -3,  -9],
+            [-12,  -3,   8,  10, 13,   3,  -7, -15],
+            [-14, -18,  -7,  -1,  4,  -9, -15, -27],
+            [-23,  -9, -23,  -5, -9, -16,  -5, -17]
+        ];
+        const MG_ROOK = [
+            [ 32,  42,  32,  51, 63,  9,  31,  43],
+            [ 27,  32,  58,  62, 80, 67,  26,  44],
+            [ -5,  19,  26,  36, 17, 45,  61,  16],
+            [-24, -11,   7,  26, 24, 35,  -8, -20],
+            [-36, -26, -12,  -1,  9, -7,   6, -23],
+            [-45, -25, -16, -17,  3,  0,  -5, -33],
+            [-44, -16, -20,  -9, -1, 11,  -6, -71],
+            [-19, -13,   1,  17, 16,  7, -37, -26]
+        ];
+        const EG_ROOK = [
+            [13, 10, 18, 15, 12,  12,   8,   5],
+            [11, 13, 13, 11, -3,   3,   8,   3],
+            [ 7,  7,  7,  5,  4,  -3,  -5,  -3],
+            [ 4,  3, 13,  1,  2,   1,  -1,   2],
+            [ 3,  5,  8,  4, -5,  -6,  -8, -11],
+            [-4,  0, -5, -1, -7, -12,  -8, -16],
+            [-6, -6,  0,  2, -9,  -9, -11,  -3],
+            [-9,  2,  3, -1, -5, -13,   4, -20]
+        ];
+        const MG_QUEEN = [
+            [-28,   0,  29,  12,  59,  44,  43,  45],
+            [-24, -39,  -5,   1, -16,  57,  28,  54],
+            [-13, -17,   7,   8,  29,  56,  47,  57],
+            [-27, -27, -16, -16,  -1,  17,  -2,   1],
+            [ -9, -26,  -9, -10,  -2,  -4,   3,  -3],
+            [-14,   2, -11,  -2,  -5,   2,  14,   5],
+            [-35,  -8,  11,   2,   8,  15,  -3,   1],
+            [ -1, -18,  -9,  10, -15, -25, -31, -50]
+        ];
+        const EG_QUEEN = [
+            [ -9,  22,  22,  27,  27,  19,  10,  20],
+            [-17,  20,  32,  41,  58,  25,  30,   0],
+            [-20,   6,   9,  49,  47,  35,  19,   9],
+            [  3,  22,  24,  45,  57,  40,  57,  36],
+            [-18,  28,  19,  47,  31,  34,  39,  23],
+            [-16, -27,  15,   6,   9,  17,  10,   5],
+            [-22, -23, -30, -16, -16, -23, -36, -32],
+            [-33, -28, -22, -43,  -5, -32, -20, -41]
+        ];
+        const MG_KING = [
+            [-65,  23,  16, -15, -56, -34,   2,  13],
+            [ 29,  -1, -20,  -7,  -8,  -4, -38, -29],
+            [ -9,  24,   2, -16, -20,   6,  22, -22],
+            [-17, -20, -12, -27, -30, -25, -14, -36],
+            [-49,  -1, -27, -39, -46, -44, -33, -51],
+            [-14, -14, -22, -46, -44, -30, -15, -27],
+            [  1,   7,  -8, -64, -43, -16,   9,   8],
+            [-15,  36,  12, -54,   8, -28,  24,  14]
+        ];
+        const EG_KING = [
+            [-74, -35, -18, -18, -11,  15,   4, -17],
+            [-12,  17,  14,  17,  17,  38,  23,  11],
+            [ 10,  17,  23,  15,  20,  45,  44,  13],
+            [ -8,  22,  24,  27,  26,  33,  26,   3],
+            [-18,  -4,  21,  24,  27,  23,   9, -11],
+            [-19,  -3,  11,  21,  23,  16,   7,  -9],
+            [-27, -11,   4,  13,  14,   4,  -5, -17],
+            [-53, -34, -21, -11, -28, -14, -24, -43]
         ];
 
-        const PST_BISHOP = [
-            [-20, -10, -10, -10, -10, -10, -10, -20],
-            [-10,   2,   0,   0,   0,   0,   2, -10],
-            [-10,   4,   8,  12,  12,   8,   4, -10],
-            [-10,   6,   8,  12,  12,   8,   6, -10],
-            [-10,   0,  12,  12,  12,  12,   0, -10],
-            [-10,  10,  10,  10,  10,  10,  10, -10],
-            [-10,   6,   0,   0,   0,   0,   6, -10],
-            [-20, -10, -10, -10, -10, -10, -10, -20]
-        ];
-
-        const PST_ROOK = [
-            [  0,   0,   2,   6,   6,   2,   0,   0],
-            [  8,  14,  14,  16,  16,  14,  14,   8],
-            [ -4,   0,   0,   0,   0,   0,   0,  -4],
-            [ -4,   0,   0,   0,   0,   0,   0,  -4],
-            [ -4,   0,   0,   0,   0,   0,   0,  -4],
-            [ -4,   0,   0,   0,   0,   0,   0,  -4],
-            [ -4,   0,   0,   0,   0,   0,   0,  -4],
-            [  0,   0,   4,   8,   8,   4,   0,   0]
-        ];
-
-        const PST_QUEEN = [
-            [-20, -10, -10,  -4,  -4, -10, -10, -20],
-            [-10,   0,   2,   2,   2,   2,   0, -10],
-            [-10,   2,   6,   6,   6,   6,   2, -10],
-            [ -4,   0,   6,   6,   6,   6,   0,  -4],
-            [  0,   0,   6,   6,   6,   6,   0,  -4],
-            [-10,   6,   6,   6,   6,   6,   0, -10],
-            [-10,   0,   6,   0,   0,   0,   0, -10],
-            [-20, -10, -10,  -4,  -4, -10, -10, -20]
-        ];
-
-        const PST_KING_MID = [
-            [-30, -40, -40, -50, -50, -40, -40, -30],
-            [-30, -40, -40, -50, -50, -40, -40, -30],
-            [-30, -40, -40, -50, -50, -40, -40, -30],
-            [-30, -40, -40, -50, -50, -40, -40, -30],
-            [-20, -30, -30, -40, -40, -30, -30, -20],
-            [-10, -20, -20, -20, -20, -20, -20, -10],
-            [ 18,  18,   0,  -4,  -4,   0,  18,  18],
-            [ 22,  32,  12,  -4,  -4,  12,  32,  22]
-        ];
-
-        const PST_KING_END = [
-            [-45, -35, -25, -18, -18, -25, -35, -45],
-            [-25, -15,  -5,   4,   4,  -5, -15, -25],
-            [-25,  -5,  18,  28,  28,  18,  -5, -25],
-            [-25,  -5,  28,  38,  38,  28,  -5, -25],
-            [-25,  -5,  28,  38,  38,  28,  -5, -25],
-            [-25,  -5,  18,  28,  28,  18,  -5, -25],
-            [-25, -20,   0,   4,   4,   0, -20, -25],
-            [-45, -25, -20, -20, -20, -20, -25, -45]
-        ];
-
-        // --- AUDIO SYNTHESIZER (Mobile-Unlocked Web Audio API) ---
+        // --- AUDIO SYNTHESIZER ---
         class SoundEffects {
             constructor() {
                 this.ctx = null;
             }
-
             init() {
                 if (!this.ctx) {
                     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -569,7 +695,6 @@
                     this.ctx.resume().catch(() => {});
                 }
             }
-
             playMove() {
                 if (!config.sound) return;
                 this.init();
@@ -586,7 +711,6 @@
                 osc.start();
                 osc.stop(this.ctx.currentTime + 0.08);
             }
-
             playCapture() {
                 if (!config.sound) return;
                 this.init();
@@ -603,7 +727,6 @@
                 osc.start();
                 osc.stop(this.ctx.currentTime + 0.12);
             }
-
             playCheck() {
                 if (!config.sound) return;
                 this.init();
@@ -620,7 +743,6 @@
                 osc.start();
                 osc.stop(this.ctx.currentTime + 0.2);
             }
-
             playGameOver() {
                 if (!config.sound) return;
                 this.init();
@@ -653,9 +775,10 @@
         function updatePlayerLabels() {
             const flipped = isBoardFlipped();
             const topColor = flipped ? 'w' : 'b';
+            const tierLabels = { easy: 'EASY', medium: 'CLUB', hard: 'MASTER', gm: 'GRANDMASTER' };
 
             if (config.mode === 'ai') {
-                const aiLabel = `AI (${config.aiDifficulty.toUpperCase()})`;
+                const aiLabel = `AI (${tierLabels[config.aiDifficulty] || 'GM'})`;
                 document.getElementById('top-player-name').innerText = topColor === config.playerSide ? 'You' : aiLabel;
                 document.getElementById('bottom-player-name').innerText = topColor === config.playerSide ? aiLabel : 'You';
             } else {
@@ -700,12 +823,13 @@
 
         function setAIDifficulty(diff) {
             config.aiDifficulty = diff;
-            ['easy', 'medium', 'hard'].forEach(d => {
+            ['easy', 'medium', 'hard', 'gm'].forEach(d => {
                 const btn = document.getElementById(`diff-${d}-btn`);
+                if (!btn) return;
                 if (d === diff) {
-                    btn.className = 'min-h-[48px] p-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-medium text-sm active:scale-[0.98] transition-all';
+                    btn.className = 'min-h-[48px] p-2.5 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all';
                 } else {
-                    btn.className = 'min-h-[48px] p-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
+                    btn.className = 'min-h-[48px] p-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
                 }
             });
         }
@@ -744,6 +868,7 @@
             pendingPromotion = null;
             lastAiSourceNote = '';
             audio.init();
+            initStockfishWorker();
 
             document.getElementById('game-over-modal').classList.add('hidden');
             document.getElementById('promotion-modal').classList.add('hidden');
@@ -986,7 +1111,6 @@
 
         function handleSquareClick(square) {
             if (isReplayMode || isAiThinking || game.game_over()) return;
-
             if (config.mode === 'ai' && game.turn() !== config.playerSide) return;
 
             const pieceOnSquare = game.get(square);
@@ -1055,7 +1179,7 @@
                 await makeAIMove();
                 isAiThinking = false;
                 updateUI();
-            }, 80);
+            }, 60);
         }
 
         function showPromotionModal(color) {
@@ -1086,7 +1210,7 @@
             modal.classList.remove('hidden');
         }
 
-        // --- ONLINE CHESS DATABASES (OPENING EXPLORER + SYZYGY TABLEBASE) ---
+        // --- GRANDMASTER CLOUD & DATABASE ENGINES ---
         function countPiecesOnBoard() {
             const board = game.board();
             let count = 0;
@@ -1107,38 +1231,130 @@
             };
         }
 
-        async function fetchJsonWithTimeout(url, timeoutMs) {
+        async function fetchJsonWithTimeout(url, timeoutMs, options = {}) {
             if (!config.onlineDb || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
                 return null;
             }
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, { signal: controller.signal });
+                const res = await fetch(url, { ...options, signal: controller.signal });
                 clearTimeout(timer);
                 if (!res.ok) return null;
                 return await res.json();
-            } catch (err) {
+            } catch (_) {
                 clearTimeout(timer);
                 return null;
             }
         }
 
+        // 1. Lichess 7-Piece Syzygy Tablebase (mathematically solved endgames)
+        async function queryOnlineTablebaseMove(fen) {
+            if (countPiecesOnBoard() > 7) return null;
+
+            let data = tablebaseDbCache.get(fen);
+            if (!data) {
+                const url = `https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`;
+                data = await fetchJsonWithTimeout(url, 1400);
+                if (data && Array.isArray(data.moves) && data.moves.length > 0) {
+                    tablebaseDbCache.set(fen, data);
+                }
+            }
+
+            if (!data || !Array.isArray(data.moves) || data.moves.length === 0) return null;
+
+            const sorted = [...data.moves].sort((a, b) => {
+                const rank = (cat) => {
+                    if (cat === 'loss' || cat === 'blessed-loss') return 3;
+                    if (cat === 'draw') return 2;
+                    return 1;
+                };
+                const rDiff = rank(b.category) - rank(a.category);
+                if (rDiff !== 0) return rDiff;
+                return Math.abs(a.dtz ?? 999) - Math.abs(b.dtz ?? 999);
+            });
+
+            if (config.aiDifficulty === 'easy') {
+                const fallbackPool = sorted.slice(-Math.min(3, sorted.length));
+                return fallbackPool[Math.floor(Math.random() * fallbackPool.length)].uci;
+            }
+
+            return sorted[0].uci;
+        }
+
+        // 2. Lichess Cloud Eval (deep precomputed multi-PV Stockfish analysis)
+        async function queryLichessCloudEval(fen) {
+            if (config.aiDifficulty === 'easy' || config.aiDifficulty === 'medium') return null;
+
+            let data = lichessCloudEvalCache.get(fen);
+            if (!data) {
+                const url = `https://lichess.org/api/cloud-eval?fen=${encodeURIComponent(fen)}&multiPv=1`;
+                data = await fetchJsonWithTimeout(url, 1200);
+                if (data && Array.isArray(data.pvs) && data.pvs.length > 0) {
+                    lichessCloudEvalCache.set(fen, data);
+                }
+            }
+
+            if (!data || !Array.isArray(data.pvs) || data.pvs.length === 0) return null;
+            const pvMoves = (data.pvs[0].moves || '').trim().split(' ');
+            if (!pvMoves[0] || pvMoves[0].length < 4) return null;
+
+            const evalText = data.pvs[0].mate !== undefined
+                ? `M${data.pvs[0].mate}`
+                : `${data.pvs[0].cp >= 0 ? '+' : ''}${(data.pvs[0].cp / 100).toFixed(2)}`;
+
+            return {
+                uci: pvMoves[0],
+                label: `Lichess Cloud D${data.depth || '?'} (${evalText})`
+            };
+        }
+
+        // 3. Chess-API.com Stockfish 19 Remote Engine (up to Depth 18-20)
+        async function queryStockfish19Cloud(fen) {
+            if (config.aiDifficulty === 'easy') return null;
+
+            const targetDepth = config.aiDifficulty === 'gm' ? 18 : (config.aiDifficulty === 'hard' ? 15 : 10);
+            const cacheKey = `${fen}|${targetDepth}`;
+            let data = cloudStockfishCache.get(cacheKey);
+
+            if (!data) {
+                data = await fetchJsonWithTimeout('https://chess-api.com/v1', 2200, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fen: fen,
+                        depth: targetDepth,
+                        maxThinkingTime: config.aiDifficulty === 'gm' ? 100 : 60
+                    })
+                });
+                if (data && data.from && data.to) {
+                    cloudStockfishCache.set(cacheKey, data);
+                }
+            }
+
+            if (!data || !data.from || !data.to) return null;
+            const uci = `${data.from}${data.to}${data.promotion || ''}`;
+            const evalVal = data.mate !== null && data.mate !== undefined
+                ? `M${data.mate}`
+                : (typeof data.eval === 'number' ? `${data.eval >= 0 ? '+' : ''}${data.eval.toFixed(2)}` : '');
+
+            return {
+                uci,
+                label: `Stockfish 19 D${data.depth || targetDepth}${evalVal ? ' (' + evalVal + ')' : ''}`
+            };
+        }
+
+        // 4. Lichess Opening Explorer (Masters & 2000+ Rated Games)
         async function queryOnlineOpeningMove(fen, aiColor) {
             const moveCount = game.history().length;
-            if (moveCount > 22) return null;
+            if (moveCount > 24) return null;
 
-            const cacheKey = `${fen}|${aiColor}|${config.aiDifficulty}`;
             let movesList = openingDbCache.get(fen);
-
             if (!movesList) {
-                const url = `https://explorer.lichess.ovh/standard?fen=${encodeURIComponent(fen)}&topGames=0&speeds=blitz,rapid,classical&ratings=1600,1800,2000,2200,2500`;
-                const data = await fetchJsonWithTimeout(url, 1200);
+                const url = `https://explorer.lichess.ovh/standard?fen=${encodeURIComponent(fen)}&topGames=0&speeds=rapid,classical&ratings=2000,2200,2500`;
+                const data = await fetchJsonWithTimeout(url, 1100);
                 if (data && Array.isArray(data.moves) && data.moves.length > 0) {
-                    movesList = data.moves.filter(m => {
-                        const total = (m.white || 0) + (m.draws || 0) + (m.black || 0);
-                        return total >= 3;
-                    });
+                    movesList = data.moves.filter(m => ((m.white || 0) + (m.draws || 0) + (m.black || 0)) >= 5);
                     openingDbCache.set(fen, movesList);
                 }
             }
@@ -1159,49 +1375,12 @@
                 return pool[Math.floor(Math.random() * pool.length)].uci;
             }
 
-            scored.sort((a, b) => (b.winRate * 0.65 + Math.log10(b.total + 1) * 0.12) - (a.winRate * 0.65 + Math.log10(a.total + 1) * 0.12));
-            const topPool = scored.slice(0, config.aiDifficulty === 'hard' ? Math.min(2, scored.length) : Math.min(3, scored.length));
+            scored.sort((a, b) => (b.winRate * 0.65 + Math.log10(b.total + 1) * 0.14) - (a.winRate * 0.65 + Math.log10(a.total + 1) * 0.14));
+            const topPool = scored.slice(0, config.aiDifficulty === 'gm' ? 1 : (config.aiDifficulty === 'hard' ? 2 : 3));
             return topPool[Math.floor(Math.random() * topPool.length)].uci;
         }
 
-        async function queryOnlineTablebaseMove(fen) {
-            if (countPiecesOnBoard() > 7) return null;
-
-            let data = tablebaseDbCache.get(fen);
-            if (!data) {
-                const url = `https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`;
-                data = await fetchJsonWithTimeout(url, 1300);
-                if (data && Array.isArray(data.moves) && data.moves.length > 0) {
-                    tablebaseDbCache.set(fen, data);
-                }
-            }
-
-            if (!data || !Array.isArray(data.moves) || data.moves.length === 0) return null;
-
-            // Tablebase move categories from side-to-move perspective:
-            // 'win' / 'cursed-win' (opponent loses), 'draw', 'loss' / 'blessed-loss' (opponent wins)
-            const sorted = [...data.moves].sort((a, b) => {
-                const rank = (cat) => {
-                    if (cat === 'loss' || cat === 'blessed-loss') return 3;
-                    if (cat === 'draw') return 2;
-                    return 1;
-                };
-                const rDiff = rank(b.category) - rank(a.category);
-                if (rDiff !== 0) return rDiff;
-                const dtzA = Math.abs(a.dtz ?? 999);
-                const dtzB = Math.abs(b.dtz ?? 999);
-                return dtzA - dtzB;
-            });
-
-            if (config.aiDifficulty === 'easy') {
-                const fallbackPool = sorted.slice(-Math.min(3, sorted.length));
-                return fallbackPool[Math.floor(Math.random() * fallbackPool.length)].uci;
-            }
-
-            return sorted[0].uci;
-        }
-
-        // --- UPGRADED AI ENGINE (ALPHA-BETA + TRANSPOSITION TABLE + KILLERS + QUIESCENCE) ---
+        // --- MASTER AI MOVE ORCHESTRATOR ---
         async function makeAIMove() {
             if (game.game_over()) return;
 
@@ -1209,29 +1388,79 @@
             const fen = game.fen();
             lastAiSourceNote = '';
 
-            // 1. Endgame Tablebase Lookup (<= 7 pieces)
+            // Tier 1: Perfect 7-Piece Syzygy Endgame Tablebase
             const tbUci = await queryOnlineTablebaseMove(fen);
             if (tbUci) {
                 const tbMove = game.move(uciToMoveObj(tbUci));
                 if (tbMove) {
-                    lastAiSourceNote = 'Tablebase DB';
+                    lastAiSourceNote = 'Syzygy Tablebase';
                     finalizeAIMove(tbMove);
                     return;
                 }
             }
 
-            // 2. Opening Explorer Lookup (early/mid opening)
-            const openingUci = await queryOnlineOpeningMove(fen, aiColor);
-            if (openingUci) {
-                const opMove = game.move(uciToMoveObj(openingUci));
-                if (opMove) {
-                    lastAiSourceNote = 'Opening DB';
-                    finalizeAIMove(opMove);
+            // Tier 2: Opening Book (first 16 plies for natural GM repertoire variety)
+            if (game.history().length <= 16) {
+                const openingUci = await queryOnlineOpeningMove(fen, aiColor);
+                if (openingUci) {
+                    const opMove = game.move(uciToMoveObj(openingUci));
+                    if (opMove) {
+                        lastAiSourceNote = 'Master Book';
+                        finalizeAIMove(opMove);
+                        return;
+                    }
+                }
+            }
+
+            // Tier 3: Lichess Cloud Eval (deep precomputed Stockfish analysis)
+            const cloudEval = await queryLichessCloudEval(fen);
+            if (cloudEval) {
+                const ceMove = game.move(uciToMoveObj(cloudEval.uci));
+                if (ceMove) {
+                    lastAiSourceNote = cloudEval.label;
+                    finalizeAIMove(ceMove);
                     return;
                 }
             }
 
-            // 3. Local Search Engine
+            // Tier 4: Stockfish 19 Cloud Engine (Depth 15–18+)
+            const sf19Cloud = await queryStockfish19Cloud(fen);
+            if (sf19Cloud) {
+                const sf19Move = game.move(uciToMoveObj(sf19Cloud.uci));
+                if (sf19Move) {
+                    lastAiSourceNote = sf19Cloud.label;
+                    finalizeAIMove(sf19Move);
+                    return;
+                }
+            }
+
+            // Tier 5: Local In-Browser Stockfish Web Worker (Offline / Instant WASM/JS)
+            const localSf = await queryLocalStockfishWorker(fen, config.aiDifficulty);
+            if (localSf && localSf.uci) {
+                const sfLocalMove = game.move(uciToMoveObj(localSf.uci));
+                if (sfLocalMove) {
+                    lastAiSourceNote = `Stockfish Local ${localSf.info || ''}`.trim();
+                    finalizeAIMove(sfLocalMove);
+                    return;
+                }
+            }
+
+            // Tier 6: Built-In Tapered PeSTO Alpha-Beta + PVS + LMR Engine (Zero-dependency fallback)
+            runBuiltInSearchEngine(aiColor);
+        }
+
+        function finalizeAIMove(moveResult) {
+            replayIndex = game.history().length;
+            if (moveResult.captured) audio.playCapture();
+            else audio.playMove();
+            if (game.in_check()) audio.playCheck();
+            renderBoard();
+            updateUI();
+            if (game.game_over()) handleGameOver();
+        }
+
+        // --- TIER 6: BUILT-IN FALLBACK ENGINE (PeSTO + PVS + LMR + QUIESCENCE) ---
+        function runBuiltInSearchEngine(aiColor) {
             const legalMoves = game.moves({ verbose: true });
             if (legalMoves.length === 0) return;
 
@@ -1240,15 +1469,13 @@
                 const chosenEasy = Math.random() < 0.55
                     ? orderedEasy[Math.floor(Math.random() * Math.min(3, orderedEasy.length))]
                     : orderedEasy[Math.floor(Math.random() * orderedEasy.length)];
-                lastAiSourceNote = 'Local Engine';
+                lastAiSourceNote = 'Fallback Engine';
                 executeMove(chosenEasy);
                 return;
             }
 
-            const maxDepth = config.aiDifficulty === 'medium' ? 3 : 4;
-            const timeBudgetMs = config.aiDifficulty === 'medium' ? 900 : 1800;
-            const useQuiescence = true;
-            const useNullMove = config.aiDifficulty === 'hard';
+            const maxDepth = config.aiDifficulty === 'medium' ? 3 : (config.aiDifficulty === 'hard' ? 4 : 5);
+            const timeBudgetMs = config.aiDifficulty === 'medium' ? 800 : (config.aiDifficulty === 'hard' ? 1600 : 2500);
 
             searchNodes = 0;
             searchAborted = false;
@@ -1256,8 +1483,8 @@
 
             let bestMoveOverall = orderMoves(legalMoves, 0)[0];
             let bestScoreOverall = -Infinity;
+            let completedDepth = 1;
 
-            // Iterative Deepening for instant, high-quality moves within budget
             for (let depth = 1; depth <= maxDepth; depth++) {
                 if (depth > 1 && performance.now() > searchDeadline) break;
 
@@ -1270,7 +1497,15 @@
                 for (let i = 0; i < rootMoves.length; i++) {
                     const move = rootMoves[i];
                     game.move(move);
-                    const score = -negamax(depth - 1, -beta, -alpha, aiColor, useQuiescence, useNullMove, 1);
+                    let score;
+                    if (i === 0) {
+                        score = -negamax(depth - 1, -beta, -alpha, aiColor, true, 1);
+                    } else {
+                        score = -negamax(depth - 1, -alpha - 1, -alpha, aiColor, true, 1);
+                        if (!searchAborted && score > alpha && score < beta) {
+                            score = -negamax(depth - 1, -beta, -alpha, aiColor, true, 1);
+                        }
+                    }
                     game.undo();
 
                     if (searchAborted && depth > 1) break;
@@ -1287,23 +1522,14 @@
                 if (currentBestMove && (!searchAborted || depth === 1)) {
                     bestMoveOverall = currentBestMove;
                     bestScoreOverall = currentBestScore;
+                    completedDepth = depth;
                 }
 
                 if (bestScoreOverall > 90000) break;
             }
 
-            lastAiSourceNote = `Engine D${maxDepth} (${(searchNodes / 1000).toFixed(1)}k)`;
+            lastAiSourceNote = `PeSTO D${completedDepth} (${(searchNodes / 1000).toFixed(1)}k)`;
             executeMove(bestMoveOverall);
-        }
-
-        function finalizeAIMove(moveResult) {
-            replayIndex = game.history().length;
-            if (moveResult.captured) audio.playCapture();
-            else audio.playMove();
-            if (game.in_check()) audio.playCheck();
-            renderBoard();
-            updateUI();
-            if (game.game_over()) handleGameOver();
         }
 
         function isSameMove(a, b) {
@@ -1317,97 +1543,23 @@
         }
 
         function scoreMoveHeuristic(move, ply, ttBestMove, killers) {
-            if (ttBestMove && isSameMove(move, ttBestMove)) return 100000;
+            if (ttBestMove && isSameMove(move, ttBestMove)) return 200000;
             let score = 0;
             if (move.captured) {
-                score += 10000 + (10 * PIECE_VALUES[move.captured] - PIECE_VALUES[move.piece]);
+                score += 50000 + (10 * MG_VAL[move.captured] - MG_VAL[move.piece]);
             }
             if (move.promotion) {
-                score += 9000 + PIECE_VALUES[move.promotion];
+                score += 40000 + MG_VAL[move.promotion];
             }
             if (!move.captured && killers) {
-                if (isSameMove(move, killers[0])) score += 4500;
-                else if (isSameMove(move, killers[1])) score += 3500;
+                if (isSameMove(move, killers[0])) score += 20000;
+                else if (isSameMove(move, killers[1])) score += 15000;
             }
-            if (move.san && move.san.includes('+')) score += 600;
-            if (move.flags && (move.flags.includes('k') || move.flags.includes('q'))) score += 400;
-            return score;
-        }
-
-        function evaluateSide(board, color, isEndgame) {
-            let score = 0;
-            let bishops = 0;
-            const pawnFiles = [];
-            const passedPawnCandidates = [];
-
-            for (let r = 0; r < 8; r++) {
-                for (let c = 0; c < 8; c++) {
-                    const piece = board[r][c];
-                    if (!piece || piece.color !== color) continue;
-
-                    const tableRow = color === 'w' ? r : 7 - r;
-                    let posBonus = 0;
-
-                    switch (piece.type) {
-                        case 'p':
-                            posBonus = PST_PAWN[tableRow][c];
-                            pawnFiles.push(c);
-                            passedPawnCandidates.push({ r, c });
-                            break;
-                        case 'n':
-                            posBonus = PST_KNIGHT[tableRow][c];
-                            break;
-                        case 'b':
-                            posBonus = PST_BISHOP[tableRow][c];
-                            bishops++;
-                            break;
-                        case 'r':
-                            posBonus = PST_ROOK[tableRow][c];
-                            break;
-                        case 'q':
-                            posBonus = PST_QUEEN[tableRow][c];
-                            break;
-                        case 'k':
-                            posBonus = isEndgame ? PST_KING_END[tableRow][c] : PST_KING_MID[tableRow][c];
-                            break;
-                    }
-
-                    score += PIECE_VALUES[piece.type] + posBonus;
-                }
+            if (!move.captured) {
+                const hKey = `${move.color}${move.piece}${move.from}${move.to}`;
+                score += (historyHeuristic.get(hKey) || 0);
             }
-
-            if (bishops >= 2) score += 35;
-
-            // Doubled pawn penalty
-            const fileCounts = new Array(8).fill(0);
-            for (const f of pawnFiles) fileCounts[f]++;
-            for (const count of fileCounts) {
-                if (count > 1) score -= 18 * (count - 1);
-            }
-
-            // Passed pawn bonus
-            const enemyColor = color === 'w' ? 'b' : 'w';
-            for (const p of passedPawnCandidates) {
-                let isPassed = true;
-                if (color === 'w') {
-                    for (let rr = p.r - 1; rr >= 0; rr--) {
-                        for (let cc = Math.max(0, p.c - 1); cc <= Math.min(7, p.c + 1); cc++) {
-                            const occ = board[rr][cc];
-                            if (occ && occ.color === enemyColor && occ.type === 'p') isPassed = false;
-                        }
-                    }
-                    if (isPassed) score += (7 - p.r) * 14;
-                } else {
-                    for (let rr = p.r + 1; rr < 8; rr++) {
-                        for (let cc = Math.max(0, p.c - 1); cc <= Math.min(7, p.c + 1); cc++) {
-                            const occ = board[rr][cc];
-                            if (occ && occ.color === enemyColor && occ.type === 'p') isPassed = false;
-                        }
-                    }
-                    if (isPassed) score += p.r * 14;
-                }
-            }
-
+            if (move.san && move.san.includes('+')) score += 3000;
             return score;
         }
 
@@ -1420,22 +1572,50 @@
             }
 
             const board = game.board();
-            let nonPawnMajorMinorMaterial = 0;
+            let mgWhite = 0, egWhite = 0, mgBlack = 0, egBlack = 0;
+            let gamePhase = 0;
+            let wBishops = 0, bBishops = 0;
 
             for (let r = 0; r < 8; r++) {
                 for (let c = 0; c < 8; c++) {
                     const p = board[r][c];
-                    if (p && p.type !== 'k' && p.type !== 'p') {
-                        nonPawnMajorMinorMaterial += PIECE_VALUES[p.type];
+                    if (!p) continue;
+
+                    gamePhase += PHASE_WEIGHT[p.type];
+                    const tr = p.color === 'w' ? r : 7 - r;
+                    let mgPos = 0, egPos = 0;
+
+                    switch (p.type) {
+                        case 'p': mgPos = MG_PAWN[tr][c]; egPos = EG_PAWN[tr][c]; break;
+                        case 'n': mgPos = MG_KNIGHT[tr][c]; egPos = EG_KNIGHT[tr][c]; break;
+                        case 'b':
+                            mgPos = MG_BISHOP[tr][c]; egPos = EG_BISHOP[tr][c];
+                            if (p.color === 'w') wBishops++; else bBishops++;
+                            break;
+                        case 'r': mgPos = MG_ROOK[tr][c]; egPos = EG_ROOK[tr][c]; break;
+                        case 'q': mgPos = MG_QUEEN[tr][c]; egPos = EG_QUEEN[tr][c]; break;
+                        case 'k': mgPos = MG_KING[tr][c]; egPos = EG_KING[tr][c]; break;
+                    }
+
+                    if (p.color === 'w') {
+                        mgWhite += MG_VAL[p.type] + mgPos;
+                        egWhite += EG_VAL[p.type] + egPos;
+                    } else {
+                        mgBlack += MG_VAL[p.type] + mgPos;
+                        egBlack += EG_VAL[p.type] + egPos;
                     }
                 }
             }
-            const isEndgame = nonPawnMajorMinorMaterial <= 2600;
 
-            const whiteScore = evaluateSide(board, 'w', isEndgame);
-            const blackScore = evaluateSide(board, 'b', isEndgame);
-            const diff = whiteScore - blackScore;
-            return perspectiveColor === 'w' ? diff : -diff;
+            if (wBishops >= 2) { mgWhite += 35; egWhite += 55; }
+            if (bBishops >= 2) { mgBlack += 35; egBlack += 55; }
+
+            const clampedPhase = Math.min(24, gamePhase);
+            const mgDiff = mgWhite - mgBlack;
+            const egDiff = egWhite - egBlack;
+            const tapered = Math.round((mgDiff * clampedPhase + egDiff * (24 - clampedPhase)) / 24);
+
+            return perspectiveColor === 'w' ? tapered : -tapered;
         }
 
         function quiescence(alpha, beta, perspectiveColor, qDepth = 0) {
@@ -1448,14 +1628,13 @@
             const standPatRaw = evaluatePosition(perspectiveColor);
             const standPat = turnColor === perspectiveColor ? standPatRaw : -standPatRaw;
 
-            if (qDepth >= 4 || searchAborted) return standPat;
-
+            if (qDepth >= 5 || searchAborted) return standPat;
             if (standPat >= beta) return beta;
             if (standPat > alpha) alpha = standPat;
 
             const tacticalMoves = orderMoves(
                 game.moves({ verbose: true }).filter(m => m.captured || m.promotion),
-                6 + qDepth
+                8 + qDepth
             );
 
             for (let i = 0; i < tacticalMoves.length; i++) {
@@ -1471,7 +1650,7 @@
             return alpha;
         }
 
-        function negamax(depth, alpha, beta, perspectiveColor, useQuiescence, useNullMove, ply) {
+        function negamax(depth, alpha, beta, perspectiveColor, useQuiescence, ply) {
             searchNodes++;
             if ((searchNodes & 255) === 0 && performance.now() > searchDeadline) {
                 searchAborted = true;
@@ -1484,9 +1663,7 @@
             }
 
             if (depth <= 0 || searchAborted) {
-                if (useQuiescence) {
-                    return quiescence(alpha, beta, perspectiveColor, 0);
-                }
+                if (useQuiescence) return quiescence(alpha, beta, perspectiveColor, 0);
                 const raw = evaluatePosition(perspectiveColor);
                 return game.turn() === perspectiveColor ? raw : -raw;
             }
@@ -1503,38 +1680,34 @@
                 if (alpha >= beta) return ttEntry.score;
             }
 
-            // Null-move pruning in non-check, non-endgame positions
-            if (useNullMove && depth >= 3 && !game.in_check()) {
-                const parts = fenKey.split(' ');
-                if (parts.length >= 4) {
-                    const nullFenParts = [...parts];
-                    nullFenParts[1] = parts[1] === 'w' ? 'b' : 'w';
-                    nullFenParts[3] = '-';
-                    const nullGame = new Chess(nullFenParts.join(' '));
-                    if (nullGame && nullGame.moves().length > 0) {
-                        const prevGame = game;
-                        game = nullGame;
-                        const nullScore = -negamax(depth - 3, -beta, -beta + 1, perspectiveColor, useQuiescence, false, ply + 1);
-                        game = prevGame;
-                        if (!searchAborted && nullScore >= beta) {
-                            return beta;
-                        }
-                    }
-                }
-            }
-
+            const inCheck = game.in_check();
             const moves = orderMoves(game.moves({ verbose: true }), ply, ttBestMove);
             let bestScore = -Infinity;
             let bestMove = moves[0];
             let flag = 'UPPER';
-            const origAlpha = alpha;
 
             for (let i = 0; i < moves.length; i++) {
                 const move = moves[i];
                 game.move(move);
-                const score = -negamax(depth - 1, -beta, -alpha, perspectiveColor, useQuiescence, useNullMove, ply + 1);
-                game.undo();
 
+                let score;
+                const isQuiet = !move.captured && !move.promotion;
+                // Late Move Reduction (LMR) + Principal Variation Search (PVS)
+                if (i >= 3 && depth >= 3 && isQuiet && !inCheck) {
+                    score = -negamax(depth - 2, -alpha - 1, -alpha, perspectiveColor, useQuiescence, ply + 1);
+                    if (!searchAborted && score > alpha) {
+                        score = -negamax(depth - 1, -beta, -alpha, perspectiveColor, useQuiescence, ply + 1);
+                    }
+                } else if (i > 0) {
+                    score = -negamax(depth - 1, -alpha - 1, -alpha, perspectiveColor, useQuiescence, ply + 1);
+                    if (!searchAborted && score > alpha && score < beta) {
+                        score = -negamax(depth - 1, -beta, -alpha, perspectiveColor, useQuiescence, ply + 1);
+                    }
+                } else {
+                    score = -negamax(depth - 1, -beta, -alpha, perspectiveColor, useQuiescence, ply + 1);
+                }
+
+                game.undo();
                 if (searchAborted) break;
 
                 if (score > bestScore) {
@@ -1547,26 +1720,21 @@
                 }
                 if (alpha >= beta) {
                     flag = 'LOWER';
-                    if (!move.captured && ply < killerMoves.length) {
+                    if (isQuiet && ply < killerMoves.length) {
                         if (!isSameMove(killerMoves[ply][0], move)) {
                             killerMoves[ply][1] = killerMoves[ply][0];
                             killerMoves[ply][0] = move;
                         }
+                        const hKey = `${move.color}${move.piece}${move.from}${move.to}`;
+                        historyHeuristic.set(hKey, (historyHeuristic.get(hKey) || 0) + depth * depth);
                     }
                     break;
                 }
             }
 
             if (!searchAborted && bestMove) {
-                if (transpositionTable.size > 40000) {
-                    transpositionTable.clear();
-                }
-                transpositionTable.set(fenKey, {
-                    depth,
-                    score: bestScore,
-                    flag,
-                    bestMove
-                });
+                if (transpositionTable.size > 50000) transpositionTable.clear();
+                transpositionTable.set(fenKey, { depth, score: bestScore, flag, bestMove });
             }
 
             return bestScore;
@@ -1584,7 +1752,7 @@
             if (isReplayMode) {
                 statusText.innerText = `Replay (${replayIndex}/${game.history().length})`;
             } else if (isAiThinking) {
-                statusText.innerText = `AI Thinking...`;
+                statusText.innerText = `Engine Calculating...`;
             } else if (activeBoardGame.in_check()) {
                 statusText.innerText = `${isWhiteTurn ? "White" : "Black"} in Check!`;
             } else {
@@ -1725,14 +1893,11 @@
         }
 
         function undoMove() {
-            if (isReplayMode) {
-                exitReplayMode();
-            }
+            if (isReplayMode) exitReplayMode();
             if (isAiThinking || game.history().length === 0) return;
 
             if (config.mode === 'ai') {
                 if (config.playerSide === 'b' && game.history().length < 2) return;
-
                 game.undo();
                 if (game.turn() !== config.playerSide && game.history().length > 0) {
                     game.undo();
@@ -1795,7 +1960,6 @@
             modal.classList.remove('hidden');
         }
 
-        // --- DESKTOP KEYBOARD SHORTCUTS ---
         document.addEventListener('keydown', (e) => {
             if (document.getElementById('game-page').classList.contains('hidden')) return;
 
@@ -1819,6 +1983,7 @@
 
         window.onload = function() {
             setBoardTheme('wood');
+            initStockfishWorker();
         };
     </script>
 </body>
