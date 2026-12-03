@@ -16,9 +16,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chess.js library (stable v0.10.3 global constructor version) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
-    <!-- Firebase App, Analytics & Realtime Database Compat SDKs -->
+    <!-- Firebase App, Analytics, Auth & Realtime Database Compat SDKs -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <style>
         :root {
@@ -561,10 +562,11 @@
 
         // Firebase Online Multiplayer State
         let fbDb = null;
+        let fbAuth = null;
         const onlineState = {
             roomId: null,
             role: null, // 'host' (White) | 'guest' (Black)
-            playerId: 'p_' + Math.random().toString(36).substring(2, 10),
+            playerId: null, // Populated by Firebase Anonymous Auth UID
             roomRef: null,
             movesRef: null,
             connected: false,
@@ -593,14 +595,29 @@
         let searchDeadline = 0;
         let searchAborted = false;
 
-        // --- FIREBASE REALTIME DATABASE CONNECTION ---
-        function initFirebase() {
-            if (fbDb) return true;
+        // --- FIREBASE ANONYMOUS AUTH & REALTIME DATABASE CONNECTION ---
+        async function ensureAnonymousAuth() {
+            if (!fbAuth) {
+                fbAuth = firebase.auth();
+            }
+            if (fbAuth.currentUser) {
+                onlineState.playerId = fbAuth.currentUser.uid;
+                return fbAuth.currentUser;
+            }
+            const credential = await fbAuth.signInAnonymously();
+            onlineState.playerId = credential.user.uid;
+            return credential.user;
+        }
+
+        async function initFirebase() {
             try {
-                fbDb = firebase.database();
+                await ensureAnonymousAuth();
+                if (!fbDb) {
+                    fbDb = firebase.database();
+                }
                 return true;
             } catch (err) {
-                console.error('Firebase Realtime Database init failed:', err);
+                console.error('Firebase Auth / Realtime Database init failed:', err);
                 return false;
             }
         }
@@ -638,8 +655,9 @@
         }
 
         async function createOnlineRoom() {
-            if (!initFirebase()) {
-                setLobbyStatus('Firebase Realtime Database failed to initialize.', true);
+            setLobbyStatus('Authenticating session...');
+            if (!(await initFirebase()) || !onlineState.playerId) {
+                setLobbyStatus('Anonymous sign-in failed. Enable Anonymous Auth in Firebase Console.', true);
                 return;
             }
 
@@ -678,8 +696,9 @@
         }
 
         async function joinOnlineRoom() {
-            if (!initFirebase()) {
-                setLobbyStatus('Firebase Realtime Database failed to initialize.', true);
+            setLobbyStatus('Authenticating session...');
+            if (!(await initFirebase()) || !onlineState.playerId) {
+                setLobbyStatus('Anonymous sign-in failed. Enable Anonymous Auth in Firebase Console.', true);
                 return;
             }
 
@@ -1358,6 +1377,7 @@
                 aiDiffContainer.classList.add('hidden');
                 cloudDbRow.classList.add('hidden');
                 startFooter.classList.add('hidden');
+                initFirebase();
             } else {
                 onlineLobby.classList.add('hidden');
                 sideContainer.classList.remove('hidden');
