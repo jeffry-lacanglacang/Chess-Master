@@ -16,6 +16,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Chess.js library (stable v0.10.3 global constructor version) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <!-- Firebase App, Analytics & Realtime Database Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <style>
         :root {
             --sat: env(safe-area-inset-top, 0px);
@@ -216,7 +220,7 @@
                     CHESS MASTER
                 </h1>
             </div>
-            <p class="text-slate-400 text-[11px] sm:text-sm mt-0.5 truncate">Stockfish 19 Cloud + Local Stockfish WASM + Syzygy Tablebase</p>
+            <p class="text-slate-400 text-[11px] sm:text-sm mt-0.5 truncate">Stockfish 19 Cloud + Local WASM + Online Multiplayer</p>
         </header>
 
         <div class="flex-1 min-h-0 flex flex-col justify-center my-2 sm:my-4">
@@ -225,14 +229,60 @@
                 <!-- Game Mode Selector -->
                 <div class="space-y-1 sm:space-y-2">
                     <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Game Mode</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
                             <i class="fa-solid fa-robot"></i>
                             <span>VS AI</span>
                         </button>
-                        <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                        <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
                             <i class="fa-solid fa-user-group"></i>
-                            <span>2 Player</span>
+                            <span>Local</span>
+                        </button>
+                        <button type="button" id="mode-online-btn" onclick="setGameMode('online')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-globe"></i>
+                            <span>Online</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ONLINE LOBBY PANEL (Shown only when Online Mode is active) -->
+                <div id="online-lobby-container" class="hidden md:col-span-2 bg-slate-800/75 border border-amber-500/30 rounded-xl p-3 sm:p-4 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs sm:text-sm font-bold text-amber-400 flex items-center gap-1.5">
+                                <i class="fa-solid fa-signal"></i>
+                                <span>Firebase Online Match</span>
+                            </span>
+                            <p id="online-lobby-status" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Create a room or enter an opponent's 5-letter room code.</p>
+                        </div>
+                        <button type="button" id="create-room-btn" onclick="createOnlineRoom()" class="h-9 sm:h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition-all shrink-0 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Create Room</span>
+                        </button>
+                    </div>
+
+                    <!-- Created Room Code Display -->
+                    <div id="created-room-box" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 gap-2">
+                        <div class="min-w-0">
+                            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Your Room Code (You play White)</span>
+                            <span id="display-room-code" class="font-mono text-base sm:text-lg font-extrabold tracking-widest text-amber-400">-----</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="copyRoomInvite()" class="h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700">
+                                <i class="fa-solid fa-link"></i>
+                                <span id="copy-invite-label">Copy Link</span>
+                            </button>
+                            <button type="button" onclick="cancelOnlineRoom()" class="h-9 w-9 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center border border-slate-700" title="Cancel Room">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Join Existing Room Input -->
+                    <div id="join-room-box" class="flex items-center gap-2">
+                        <input type="text" id="join-room-input" maxlength="6" placeholder="Enter Room Code (e.g. K7M2P)" class="h-10 flex-1 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-mono text-xs sm:text-sm uppercase tracking-widest placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 focus:outline-none focus:border-amber-500">
+                        <button type="button" id="join-room-btn" onclick="joinOnlineRoom()" class="h-10 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 font-semibold text-xs sm:text-sm transition-all shrink-0">
+                            Join Room
                         </button>
                     </div>
                 </div>
@@ -275,7 +325,7 @@
                 </div>
 
                 <!-- Cloud Stockfish & Tablebase Toggle -->
-                <label for="online-db-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                <label for="online-db-toggle" id="cloud-db-row" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                     <div class="flex items-center space-x-2.5 min-w-0 pr-2">
                         <i class="fa-solid fa-cloud-bolt text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
                         <div class="min-w-0">
@@ -305,7 +355,7 @@
                 </label>
 
                 <!-- Flip Board Toggle -->
-                <label for="flip-toggle" class="md:col-span-2 h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                <label for="flip-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                     <div class="flex items-center space-x-2.5 min-w-0 pr-2">
                         <i class="fa-solid fa-rotate text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
                         <div class="min-w-0">
@@ -322,7 +372,7 @@
             </div>
         </div>
 
-        <div class="shrink-0 pb-1 sm:pb-2">
+        <div id="start-game-footer" class="shrink-0 pb-1 sm:pb-2">
             <button onclick="startGame()" class="h-12 sm:h-14 w-full px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-base sm:text-xl shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-2.5">
                 <i class="fa-solid fa-play"></i>
                 <span>PLAY GAME</span>
@@ -349,7 +399,7 @@
             </div>
 
             <div class="flex items-center space-x-1.5 shrink-0">
-                <button onclick="undoMove()" title="Undo Move" class="lg:hidden h-9 w-9 flex items-center justify-center text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs transition-all">
+                <button id="mobile-undo-btn" onclick="undoMove()" title="Undo Move" class="lg:hidden h-9 w-9 flex items-center justify-center text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 rounded-xl text-xs transition-all">
                     <i class="fa-solid fa-rotate-left"></i>
                 </button>
                 <button id="toggle-history-btn" onclick="toggleHistoryTab()" class="h-9 sm:h-10 min-w-[38px] flex items-center justify-center space-x-1.5 text-slate-300 hover:text-slate-100 bg-slate-800 hover:bg-slate-700 active:scale-95 px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-medium transition-all">
@@ -451,7 +501,7 @@
                 </div>
 
                 <div class="pt-3 border-t border-slate-800 flex justify-between gap-2 shrink-0">
-                    <button onclick="undoMove()" title="Undo Move (Ctrl+Z)" class="h-10 flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
+                    <button id="desktop-undo-btn" onclick="undoMove()" title="Undo Move (Ctrl+Z)" class="h-10 flex-1 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-1.5">
                         <i class="fa-solid fa-rotate-left"></i>
                         <span>Undo</span>
                     </button>
@@ -466,6 +516,24 @@
     </div>
 
     <script>
+        // =========================================================================
+        // FIREBASE PROJECT CONFIGURATION
+        // =========================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyDKGGoaTmkB1GHm_2ZoCe23VDfUqT7ydBo",
+            authDomain: "chess-master-21450.firebaseapp.com",
+            databaseURL: "https://chess-master-21450-default-rtdb.firebaseio.com",
+            projectId: "chess-master-21450",
+            storageBucket: "chess-master-21450.firebasestorage.app",
+            messagingSenderId: "886249487238",
+            appId: "1:886249487238:web:a8bec6f943c3f6da314a07",
+            measurementId: "G-Z6KYSMF1E8"
+        };
+
+        // Initialize Firebase
+        const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+        const analytics = firebase.analytics ? firebase.analytics() : null;
+
         // --- APP STATE & CONFIGURATION ---
         const config = {
             sound: true,
@@ -491,6 +559,20 @@
         let replayIndex = 0;
         let replayAutoInterval = null;
 
+        // Firebase Online Multiplayer State
+        let fbDb = null;
+        const onlineState = {
+            roomId: null,
+            role: null, // 'host' (White) | 'guest' (Black)
+            playerId: 'p_' + Math.random().toString(36).substring(2, 10),
+            roomRef: null,
+            movesRef: null,
+            connected: false,
+            opponentConnected: false,
+            appliedMoveCount: 0,
+            lastResetId: null
+        };
+
         // Caches & Engine State
         const cloudStockfishCache = new Map();
         const lichessCloudEvalCache = new Map();
@@ -510,6 +592,235 @@
         let searchNodes = 0;
         let searchDeadline = 0;
         let searchAborted = false;
+
+        // --- FIREBASE REALTIME DATABASE CONNECTION ---
+        function initFirebase() {
+            if (fbDb) return true;
+            try {
+                fbDb = firebase.database();
+                return true;
+            } catch (err) {
+                console.error('Firebase Realtime Database init failed:', err);
+                return false;
+            }
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function setLobbyStatus(msg, isError = false) {
+            const el = document.getElementById('online-lobby-status');
+            if (!el) return;
+            el.textContent = msg;
+            el.className = `text-[11px] sm:text-xs mt-0.5 ${isError ? 'text-red-400 font-medium' : 'text-slate-400'}`;
+        }
+
+        function cleanupOnlineListeners() {
+            if (onlineState.movesRef) {
+                onlineState.movesRef.off();
+                onlineState.movesRef = null;
+            }
+            if (onlineState.roomRef) {
+                onlineState.roomRef.off();
+                onlineState.roomRef = null;
+            }
+            onlineState.roomId = null;
+            onlineState.role = null;
+            onlineState.connected = false;
+            onlineState.opponentConnected = false;
+            onlineState.appliedMoveCount = 0;
+        }
+
+        async function createOnlineRoom() {
+            if (!initFirebase()) {
+                setLobbyStatus('Firebase Realtime Database failed to initialize.', true);
+                return;
+            }
+
+            cleanupOnlineListeners();
+            const roomId = generateRoomCode();
+            onlineState.roomId = roomId;
+            onlineState.role = 'host';
+            onlineState.connected = true;
+            config.playerSide = 'w';
+
+            const roomRef = fbDb.ref(`rooms/${roomId}`);
+            onlineState.roomRef = roomRef;
+
+            try {
+                await roomRef.set({
+                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                    resetId: 'init',
+                    players: {
+                        host: { id: onlineState.playerId, online: true }
+                    }
+                });
+
+                roomRef.child('players/host/online').onDisconnect().set(false);
+
+                document.getElementById('display-room-code').textContent = roomId;
+                document.getElementById('created-room-box').classList.remove('hidden');
+                document.getElementById('join-room-box').classList.add('hidden');
+                document.getElementById('create-room-btn').classList.add('hidden');
+                setLobbyStatus('Waiting for opponent to join room...');
+
+                attachRoomListeners(roomRef);
+            } catch (err) {
+                setLobbyStatus('Could not create room. Check Firebase Realtime Database rules.', true);
+                cleanupOnlineListeners();
+            }
+        }
+
+        async function joinOnlineRoom() {
+            if (!initFirebase()) {
+                setLobbyStatus('Firebase Realtime Database failed to initialize.', true);
+                return;
+            }
+
+            const inputEl = document.getElementById('join-room-input');
+            const roomId = (inputEl.value || '').trim().toUpperCase();
+            if (roomId.length < 4) {
+                setLobbyStatus('Enter a valid room code.', true);
+                return;
+            }
+
+            cleanupOnlineListeners();
+            setLobbyStatus(`Connecting to ${roomId}...`);
+
+            const roomRef = fbDb.ref(`rooms/${roomId}`);
+            try {
+                const snap = await roomRef.once('value');
+                if (!snap.exists()) {
+                    setLobbyStatus(`Room "${roomId}" not found.`, true);
+                    return;
+                }
+
+                const roomData = snap.val();
+                if (roomData.players && roomData.players.guest && roomData.players.guest.online && roomData.players.guest.id !== onlineState.playerId) {
+                    setLobbyStatus(`Room "${roomId}" is already full.`, true);
+                    return;
+                }
+
+                onlineState.roomId = roomId;
+                onlineState.role = 'guest';
+                onlineState.connected = true;
+                onlineState.roomRef = roomRef;
+                config.playerSide = 'b';
+
+                await roomRef.child('players/guest').set({
+                    id: onlineState.playerId,
+                    online: true
+                });
+                roomRef.child('players/guest/online').onDisconnect().set(false);
+
+                attachRoomListeners(roomRef);
+                startOnlineMatchUI();
+            } catch (err) {
+                setLobbyStatus('Failed to join room. Check connection or DB rules.', true);
+                cleanupOnlineListeners();
+            }
+        }
+
+        function cancelOnlineRoom() {
+            if (onlineState.roomRef && onlineState.role === 'host') {
+                onlineState.roomRef.remove().catch(() => {});
+            }
+            cleanupOnlineListeners();
+            document.getElementById('created-room-box').classList.add('hidden');
+            document.getElementById('join-room-box').classList.remove('hidden');
+            document.getElementById('create-room-btn').classList.remove('hidden');
+            setLobbyStatus('Create a room or enter an opponent\'s 5-letter room code.');
+        }
+
+        function copyRoomInvite() {
+            if (!onlineState.roomId) return;
+            const url = new URL(window.location.href);
+            url.searchParams.set('room', onlineState.roomId);
+            const shareText = url.toString();
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareText).then(() => {
+                    const lbl = document.getElementById('copy-invite-label');
+                    lbl.textContent = 'Copied!';
+                    setTimeout(() => { lbl.textContent = 'Copy Link'; }, 1800);
+                }).catch(() => {});
+            }
+        }
+
+        function attachRoomListeners(roomRef) {
+            // 1. Watch players presence & match start
+            roomRef.child('players').on('value', (snap) => {
+                const players = snap.val() || {};
+                const hostOnline = !!(players.host && players.host.online);
+                const guestOnline = !!(players.guest && players.guest.online);
+
+                if (onlineState.role === 'host') {
+                    onlineState.opponentConnected = guestOnline;
+                    if (guestOnline && !document.getElementById('settings-page').classList.contains('hidden')) {
+                        startOnlineMatchUI();
+                    }
+                } else if (onlineState.role === 'guest') {
+                    onlineState.opponentConnected = hostOnline;
+                }
+
+                if (config.mode === 'online' && !document.getElementById('game-page').classList.contains('hidden')) {
+                    updateUI();
+                }
+            });
+
+            // 2. Watch rematch / reset broadcasts
+            roomRef.child('resetId').on('value', (snap) => {
+                const newResetId = snap.val();
+                if (!newResetId) return;
+                if (onlineState.lastResetId && onlineState.lastResetId !== newResetId) {
+                    applyLocalReset();
+                }
+                onlineState.lastResetId = newResetId;
+            });
+
+            // 3. Watch ordered move stream
+            const movesRef = roomRef.child('moves');
+            onlineState.movesRef = movesRef;
+            movesRef.on('child_added', async (snap) => {
+                const payload = snap.val();
+                if (!payload || !payload.move) return;
+
+                if (payload.sender === onlineState.playerId) return;
+                if (typeof payload.ply === 'number' && payload.ply <= game.history().length) return;
+
+                await executeMove(payload.move, true);
+            });
+        }
+
+        function startOnlineMatchUI() {
+            stopReplayAutoPlay();
+            clearAnimationLayer();
+            isAiThinking = false;
+            isReplayMode = false;
+            replayIndex = 0;
+            pendingPromotion = null;
+            lastAiSourceNote = '';
+            audio.init();
+
+            document.getElementById('game-over-modal').classList.add('hidden');
+            document.getElementById('promotion-modal').classList.add('hidden');
+            document.getElementById('settings-page').classList.add('hidden');
+            document.getElementById('game-page').classList.remove('hidden');
+
+            game = new Chess();
+            selectedSquare = null;
+            possibleMoves = [];
+
+            updatePlayerLabels();
+            renderBoard();
+            updateUI();
+        }
 
         // --- SMOOTH PIECE GLIDE ANIMATION ENGINE ---
         function clearAnimationLayer() {
@@ -997,7 +1308,7 @@
 
         function isBoardFlipped() {
             let flipped = config.flipBoard;
-            if (config.mode === 'ai' && config.playerSide === 'b') {
+            if ((config.mode === 'ai' || config.mode === 'online') && config.playerSide === 'b') {
                 flipped = !config.flipBoard;
             }
             return flipped;
@@ -1012,6 +1323,11 @@
                 const aiLabel = `AI (${tierLabels[config.aiDifficulty] || 'GM'})`;
                 document.getElementById('top-player-name').innerText = topColor === config.playerSide ? 'You' : aiLabel;
                 document.getElementById('bottom-player-name').innerText = topColor === config.playerSide ? aiLabel : 'You';
+            } else if (config.mode === 'online') {
+                const youLabel = `You (${config.playerSide === 'w' ? 'White' : 'Black'})`;
+                const oppLabel = `Opponent (${config.playerSide === 'w' ? 'Black' : 'White'})`;
+                document.getElementById('top-player-name').innerText = topColor === config.playerSide ? youLabel : oppLabel;
+                document.getElementById('bottom-player-name').innerText = topColor === config.playerSide ? oppLabel : youLabel;
             } else {
                 document.getElementById('top-player-name').innerText = topColor === 'w' ? 'White' : 'Black';
                 document.getElementById('bottom-player-name').innerText = topColor === 'w' ? 'Black' : 'White';
@@ -1022,19 +1338,40 @@
             config.mode = mode;
             const aiBtn = document.getElementById('mode-ai-btn');
             const pvpBtn = document.getElementById('mode-pvp-btn');
+            const onlineBtn = document.getElementById('mode-online-btn');
             const sideContainer = document.getElementById('side-select-container');
             const aiDiffContainer = document.getElementById('ai-diff-container');
+            const onlineLobby = document.getElementById('online-lobby-container');
+            const cloudDbRow = document.getElementById('cloud-db-row');
+            const startFooter = document.getElementById('start-game-footer');
 
-            if (mode === 'ai') {
-                aiBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
-                pvpBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
-                sideContainer.classList.remove('opacity-40', 'pointer-events-none');
-                aiDiffContainer.classList.remove('opacity-40', 'pointer-events-none');
+            const activeCls = 'h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+            const inactiveCls = 'h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+
+            aiBtn.className = mode === 'ai' ? activeCls : inactiveCls;
+            pvpBtn.className = mode === 'pvp' ? activeCls : inactiveCls;
+            onlineBtn.className = mode === 'online' ? activeCls : inactiveCls;
+
+            if (mode === 'online') {
+                onlineLobby.classList.remove('hidden');
+                sideContainer.classList.add('hidden');
+                aiDiffContainer.classList.add('hidden');
+                cloudDbRow.classList.add('hidden');
+                startFooter.classList.add('hidden');
             } else {
-                pvpBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
-                aiBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
-                sideContainer.classList.add('opacity-40', 'pointer-events-none');
-                aiDiffContainer.classList.add('opacity-40', 'pointer-events-none');
+                onlineLobby.classList.add('hidden');
+                sideContainer.classList.remove('hidden');
+                aiDiffContainer.classList.remove('hidden');
+                cloudDbRow.classList.remove('hidden');
+                startFooter.classList.remove('hidden');
+
+                if (mode === 'ai') {
+                    sideContainer.classList.remove('opacity-40', 'pointer-events-none');
+                    aiDiffContainer.classList.remove('opacity-40', 'pointer-events-none');
+                } else {
+                    sideContainer.classList.add('opacity-40', 'pointer-events-none');
+                    aiDiffContainer.classList.add('opacity-40', 'pointer-events-none');
+                }
             }
         }
 
@@ -1126,6 +1463,11 @@
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
+
+            if (config.mode === 'online') {
+                cancelOnlineRoom();
+            }
+
             document.getElementById('game-page').classList.add('hidden');
             document.getElementById('settings-page').classList.remove('hidden');
         }
@@ -1151,7 +1493,6 @@
         }
 
         function enterReplayMode(stepIndex = null) {
-            // Strictly disabled until the match is over
             if (!isMatchFinished()) return;
 
             const totalMoves = game.history().length;
@@ -1365,7 +1706,7 @@
 
         function handleSquareClick(square) {
             if (isReplayMode || isAiThinking || isAnimatingMove || game.game_over()) return;
-            if (config.mode === 'ai' && game.turn() !== config.playerSide) return;
+            if ((config.mode === 'ai' || config.mode === 'online') && game.turn() !== config.playerSide) return;
 
             const pieceOnSquare = game.get(square);
 
@@ -1382,7 +1723,7 @@
                     const fromSq = selectedSquare;
                     selectedSquare = null;
                     possibleMoves = [];
-                    executeMove({ from: fromSq, to: square });
+                    executeMove({ from: fromSq, to: square }, false);
                     return;
                 }
             }
@@ -1398,10 +1739,23 @@
             renderBoard();
         }
 
-        async function executeMove(moveObj) {
+        async function executeMove(moveObj, isRemote = false) {
             const moveResult = game.move(moveObj);
             if (moveResult) {
                 replayIndex = game.history().length;
+
+                // Push local move to Firebase Realtime DB in Online Mode
+                if (config.mode === 'online' && !isRemote && onlineState.movesRef) {
+                    onlineState.movesRef.push({
+                        sender: onlineState.playerId,
+                        ply: replayIndex,
+                        move: {
+                            from: moveResult.from,
+                            to: moveResult.to,
+                            promotion: moveResult.promotion || null
+                        }
+                    }).catch((err) => console.error('Failed to push online move:', err));
+                }
 
                 if (moveResult.captured) {
                     audio.playCapture();
@@ -1454,7 +1808,7 @@
                         pendingPromotion = null;
                         selectedSquare = null;
                         possibleMoves = [];
-                        executeMove(promoMove);
+                        executeMove(promoMove, false);
                     }
                 };
                 const img = document.createElement('img');
@@ -2013,14 +2367,34 @@
                 statusText.innerText = `Engine Calculating...`;
             } else if (activeBoardGame.in_check()) {
                 statusText.innerText = `${isWhiteTurn ? "White" : "Black"} in Check!`;
+            } else if (config.mode === 'online') {
+                const yourTurn = activeBoardGame.turn() === config.playerSide;
+                statusText.innerText = yourTurn ? 'Your Turn' : "Opponent's Turn";
             } else {
                 statusText.innerText = `${isWhiteTurn ? "White" : "Black"}'s Turn`;
+            }
+
+            // Hide Undo button in Online mode
+            const mobUndo = document.getElementById('mobile-undo-btn');
+            const deskUndo = document.getElementById('desktop-undo-btn');
+            if (config.mode === 'online') {
+                if (mobUndo) mobUndo.classList.add('hidden');
+                if (deskUndo) deskUndo.classList.add('hidden');
+            } else {
+                if (mobUndo) mobUndo.classList.remove('hidden');
+                if (deskUndo) deskUndo.classList.remove('hidden');
             }
 
             if (sourceBadge) {
                 if (config.mode === 'ai' && lastAiSourceNote) {
                     sourceBadge.textContent = lastAiSourceNote;
-                    sourceBadge.classList.remove('hidden');
+                    sourceBadge.className = 'text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 truncate max-w-[200px] sm:max-w-[240px]';
+                } else if (config.mode === 'online' && onlineState.roomId) {
+                    const connLabel = onlineState.opponentConnected ? 'Connected' : 'Opponent Left';
+                    sourceBadge.textContent = `Room ${onlineState.roomId} • ${connLabel}`;
+                    sourceBadge.className = onlineState.opponentConnected
+                        ? 'text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 truncate max-w-[200px] sm:max-w-[240px]'
+                        : 'text-[10px] sm:text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-500/15 text-red-300 border border-red-500/30 truncate max-w-[200px] sm:max-w-[240px]';
                 } else {
                     sourceBadge.classList.add('hidden');
                 }
@@ -2153,6 +2527,7 @@
         }
 
         async function undoMove() {
+            if (config.mode === 'online') return;
             if (isReplayMode || isMatchFinished()) return;
             if (isAiThinking || isAnimatingMove || game.history().length === 0) return;
 
@@ -2178,7 +2553,7 @@
             }
         }
 
-        function restartGame() {
+        function applyLocalReset() {
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopReplayAutoPlay();
             clearAnimationLayer();
@@ -2199,6 +2574,18 @@
             if (config.mode === 'ai' && config.playerSide === 'b') {
                 triggerAIMove();
             }
+        }
+
+        function restartGame() {
+            if (config.mode === 'online' && onlineState.roomRef) {
+                const newResetId = 'rst_' + Date.now();
+                onlineState.lastResetId = newResetId;
+                onlineState.roomRef.update({
+                    moves: null,
+                    resetId: newResetId
+                }).catch(() => {});
+            }
+            applyLocalReset();
         }
 
         function handleGameOver() {
@@ -2253,6 +2640,14 @@
         window.onload = function() {
             setBoardTheme('wood');
             initStockfishWorker();
+
+            // Auto-switch to Online lobby if opened via ?room=CODE invite link
+            const params = new URLSearchParams(window.location.search);
+            const inviteRoom = params.get('room');
+            if (inviteRoom) {
+                setGameMode('online');
+                document.getElementById('join-room-input').value = inviteRoom.toUpperCase();
+            }
         };
     </script>
 </body>
