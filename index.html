@@ -76,27 +76,35 @@
 
         /* Exact Mobile & Desktop Board Fit Without Scrolling */
         .board-wrapper {
-            width: min(92vw, calc(100dvh - 156px - var(--sat) - var(--sab)), 540px);
+            width: min(92vw, calc(100dvh - 168px - var(--sat) - var(--sab)), 540px);
             max-width: 100%;
         }
 
         .board-wrapper.has-replay-bar {
-            width: min(92vw, calc(100dvh - 208px - var(--sat) - var(--sab)), 520px);
+            width: min(92vw, calc(100dvh - 216px - var(--sat) - var(--sab)), 520px);
+        }
+
+        .board-wrapper.has-game-over-banner {
+            width: min(88vw, calc(100dvh - 282px - var(--sat) - var(--sab)), 470px);
         }
 
         @media (orientation: landscape) and (max-height: 540px) {
             .board-wrapper,
-            .board-wrapper.has-replay-bar {
-                width: min(calc(100dvh - 110px - var(--sat) - var(--sab)), 400px);
+            .board-wrapper.has-replay-bar,
+            .board-wrapper.has-game-over-banner {
+                width: min(calc(100dvh - 114px - var(--sat) - var(--sab)), 400px);
             }
         }
 
         @media (min-width: 1024px) {
             .board-wrapper {
-                width: min(550px, calc(100dvh - 150px));
+                width: min(550px, calc(100dvh - 158px));
             }
             .board-wrapper.has-replay-bar {
-                width: min(530px, calc(100dvh - 196px));
+                width: min(530px, calc(100dvh - 204px));
+            }
+            .board-wrapper.has-game-over-banner {
+                width: min(490px, calc(100dvh - 270px));
             }
         }
 
@@ -208,72 +216,97 @@
 
         .theme-ocean .light-square { background-color: #dee3e6; color: #4b7399; }
         .theme-ocean .dark-square { background-color: #4b7399; color: #dee3e6; }
+
+        /* Hide default number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100">
 
     <!-- PAGE 1: SETTINGS PAGE (Exact Viewport Fit, Zero Scroll) -->
-    <div id="settings-page" class="app-screen flex flex-col justify-between px-3.5 py-2.5 sm:p-6 max-w-4xl mx-auto">
-        <header class="text-center shrink-0 pt-0.5 sm:pt-2">
-            <div class="inline-flex items-center justify-center space-x-2.5">
-                <i class="fa-solid fa-chess-king text-amber-500 text-2xl sm:text-4xl"></i>
-                <h1 class="text-2xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-amber-400 to-amber-600 bg-clip-text text-transparent">
+    <div id="settings-page" class="app-screen flex flex-col justify-between px-3.5 py-2 sm:p-5 max-w-4xl mx-auto">
+        <header class="text-center shrink-0 pt-0.5 sm:pt-1">
+            <div class="inline-flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-chess-king text-amber-500 text-xl sm:text-3xl"></i>
+                <h1 class="text-xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-amber-400 to-amber-600 bg-clip-text text-transparent">
                     CHESS MASTER
                 </h1>
             </div>
-            <p class="text-slate-400 text-[11px] sm:text-sm mt-0.5 truncate">Stockfish 19 Cloud + Local WASM + Online Multiplayer</p>
+            <p class="text-slate-400 text-[10px] sm:text-xs mt-0.5 truncate">Stockfish 19 Cloud + Local WASM + Online Multiplayer</p>
         </header>
 
-        <div class="flex-1 min-h-0 flex flex-col justify-center my-2 sm:my-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-5 bg-slate-900/85 border border-slate-800 backdrop-blur-md p-3.5 sm:p-7 rounded-2xl shadow-2xl">
+        <div class="flex-1 min-h-0 flex flex-col justify-center my-1.5 sm:my-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-3.5 bg-slate-900/85 border border-slate-800 backdrop-blur-md p-3 sm:p-5 rounded-2xl shadow-2xl overflow-y-auto max-h-full">
                 
                 <!-- Game Mode Selector -->
-                <div class="space-y-1 sm:space-y-2">
+                <div class="space-y-1">
                     <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Game Mode</label>
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
+                        <button type="button" id="mode-ai-btn" onclick="setGameMode('ai')" class="h-9 sm:h-11 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
                             <i class="fa-solid fa-robot"></i>
                             <span>VS AI</span>
                         </button>
-                        <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                        <button type="button" id="mode-pvp-btn" onclick="setGameMode('pvp')" class="h-9 sm:h-11 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
                             <i class="fa-solid fa-user-group"></i>
                             <span>Local</span>
                         </button>
-                        <button type="button" id="mode-online-btn" onclick="setGameMode('online')" class="h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                        <button type="button" id="mode-online-btn" onclick="setGameMode('online')" class="h-9 sm:h-11 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
                             <i class="fa-solid fa-globe"></i>
                             <span>Online</span>
                         </button>
                     </div>
                 </div>
 
+                <!-- Side Selection (AI & Online Host Modes) -->
+                <div id="side-select-container" class="space-y-1">
+                    <label id="side-select-label" class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Play As</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="side-white-btn" onclick="setPlayerSide('w')" class="h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-chess-pawn text-slate-200"></i>
+                            <span>White</span>
+                        </button>
+                        <button type="button" id="side-black-btn" onclick="setPlayerSide('b')" class="h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
+                            <i class="fa-solid fa-chess-pawn text-slate-900"></i>
+                            <span>Black</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- ONLINE LOBBY PANEL (Shown only when Online Mode is active) -->
-                <div id="online-lobby-container" class="hidden md:col-span-2 bg-slate-800/75 border border-amber-500/30 rounded-xl p-3 sm:p-4 space-y-2.5">
+                <div id="online-lobby-container" class="hidden md:col-span-2 bg-slate-800/75 border border-amber-500/30 rounded-xl p-2.5 sm:p-3.5 space-y-2">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
                             <span class="text-xs sm:text-sm font-bold text-amber-400 flex items-center gap-1.5">
                                 <i class="fa-solid fa-signal"></i>
                                 <span>Firebase Online Match</span>
                             </span>
-                            <p id="online-lobby-status" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Create a room or enter an opponent's 5-letter room code.</p>
+                            <p id="online-lobby-status" class="text-[11px] sm:text-xs text-slate-400 mt-0.5">Choose your pieces above, then create a room or enter an opponent's 5-letter code.</p>
                         </div>
-                        <button type="button" id="create-room-btn" onclick="createOnlineRoom()" class="h-9 sm:h-10 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition-all shrink-0 flex items-center justify-center gap-1.5">
+                        <button type="button" id="create-room-btn" onclick="createOnlineRoom()" class="h-9 px-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs sm:text-sm transition-all shrink-0 flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-plus"></i>
                             <span>Create Room</span>
                         </button>
                     </div>
 
                     <!-- Created Room Code Display -->
-                    <div id="created-room-box" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 gap-2">
+                    <div id="created-room-box" class="hidden flex items-center justify-between bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-1.5 gap-2">
                         <div class="min-w-0">
-                            <span class="block text-[10px] uppercase tracking-wider text-slate-400">Your Room Code (You play White)</span>
+                            <span id="created-room-side-label" class="block text-[10px] uppercase tracking-wider text-slate-400">Your Room Code (You play White)</span>
                             <span id="display-room-code" class="font-mono text-base sm:text-lg font-extrabold tracking-widest text-amber-400">-----</span>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="copyRoomInvite()" class="h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700">
+                            <button type="button" onclick="copyRoomInvite()" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold flex items-center gap-1.5 border border-slate-700">
                                 <i class="fa-solid fa-link"></i>
                                 <span id="copy-invite-label">Copy Link</span>
                             </button>
-                            <button type="button" onclick="cancelOnlineRoom()" class="h-9 w-9 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center border border-slate-700" title="Cancel Room">
+                            <button type="button" onclick="cancelOnlineRoom()" class="h-8 w-8 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center border border-slate-700" title="Cancel Room">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
@@ -281,43 +314,28 @@
 
                     <!-- Join Existing Room Input -->
                     <div id="join-room-box" class="flex items-center gap-2">
-                        <input type="text" id="join-room-input" maxlength="5" placeholder="Enter Room Code (e.g. K7M2P)" class="h-10 flex-1 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-mono text-xs sm:text-sm uppercase tracking-widest placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 focus:outline-none focus:border-amber-500">
-                        <button type="button" id="join-room-btn" onclick="joinOnlineRoom()" class="h-10 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 font-semibold text-xs sm:text-sm transition-all shrink-0">
+                        <input type="text" id="join-room-input" maxlength="5" placeholder="Enter Room Code (e.g. K7M2P)" class="h-9 flex-1 px-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 font-mono text-xs sm:text-sm uppercase tracking-widest placeholder:font-sans placeholder:normal-case placeholder:tracking-normal placeholder:text-slate-500 focus:outline-none focus:border-amber-500">
+                        <button type="button" id="join-room-btn" onclick="joinOnlineRoom()" class="h-9 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-100 font-semibold text-xs sm:text-sm transition-all shrink-0">
                             Join Room
                         </button>
                     </div>
                 </div>
 
-                <!-- Side Selection (AI Mode Only) -->
-                <div id="side-select-container" class="space-y-1 sm:space-y-2">
-                    <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Play As</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" id="side-white-btn" onclick="setPlayerSide('w')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all">
-                            <i class="fa-solid fa-chess-pawn text-slate-200"></i>
-                            <span>White</span>
-                        </button>
-                        <button type="button" id="side-black-btn" onclick="setPlayerSide('b')" class="h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all">
-                            <i class="fa-solid fa-chess-pawn text-slate-900"></i>
-                            <span>Black</span>
-                        </button>
-                    </div>
-                </div>
-
                 <!-- AI Difficulty Selector -->
-                <div id="ai-diff-container" class="space-y-1 sm:space-y-2">
+                <div id="ai-diff-container" class="space-y-1">
                     <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">AI Strength</label>
                     <div class="grid grid-cols-4 gap-1.5">
-                        <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
-                        <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Club</button>
-                        <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Master</button>
-                        <button type="button" id="diff-gm-btn" onclick="setAIDifficulty('gm')" class="h-10 sm:h-12 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all">GM</button>
+                        <button type="button" id="diff-easy-btn" onclick="setAIDifficulty('easy')" class="h-9 sm:h-11 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Easy</button>
+                        <button type="button" id="diff-medium-btn" onclick="setAIDifficulty('medium')" class="h-9 sm:h-11 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Club</button>
+                        <button type="button" id="diff-hard-btn" onclick="setAIDifficulty('hard')" class="h-9 sm:h-11 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all">Master</button>
+                        <button type="button" id="diff-gm-btn" onclick="setAIDifficulty('gm')" class="h-9 sm:h-11 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all">GM</button>
                     </div>
                 </div>
 
                 <!-- Board Theme Selector -->
-                <div class="space-y-1 sm:space-y-2">
+                <div class="space-y-1">
                     <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Board Theme</label>
-                    <select id="board-theme-select" onchange="setBoardTheme(this.value)" class="h-10 sm:h-12 w-full px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-500">
+                    <select id="board-theme-select" onchange="setBoardTheme(this.value)" class="h-9 sm:h-11 w-full px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-500">
                         <option value="wood">Classic Wood</option>
                         <option value="emerald">Emerald Green</option>
                         <option value="slate">Slate Gray</option>
@@ -325,10 +343,52 @@
                     </select>
                 </div>
 
+                <!-- CUSTOMIZABLE CHESS CLOCK PANEL -->
+                <div class="md:col-span-2 bg-slate-800/60 border border-slate-700/60 rounded-xl px-3 py-2 sm:p-3 space-y-2">
+                    <label for="clock-toggle" class="flex items-center justify-between cursor-pointer">
+                        <div class="flex items-center space-x-2.5 min-w-0 pr-2">
+                            <i id="clock-icon" class="fa-solid fa-stopwatch text-slate-500 text-base sm:text-lg w-5 text-center shrink-0"></i>
+                            <div class="min-w-0">
+                                <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Chess Clock</span>
+                                <span id="clock-summary-label" class="block text-[10px] sm:text-xs text-slate-400 truncate">Disabled • Unlimited time</span>
+                            </div>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="clock-toggle" onchange="toggleChessClock(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                        </div>
+                    </label>
+
+                    <!-- Collapsible Clock Presets & Custom Inputs -->
+                    <div id="clock-config-panel" class="hidden pt-2 border-t border-slate-700/60 space-y-2">
+                        <div class="grid grid-cols-4 sm:grid-cols-8 gap-1">
+                            <button type="button" data-preset="1+0" onclick="applyClockPreset(1, 0)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">1+0</button>
+                            <button type="button" data-preset="3+0" onclick="applyClockPreset(3, 0)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">3+0</button>
+                            <button type="button" data-preset="3+2" onclick="applyClockPreset(3, 2)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">3+2</button>
+                            <button type="button" data-preset="5+0" onclick="applyClockPreset(5, 0)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">5+0</button>
+                            <button type="button" data-preset="5+3" onclick="applyClockPreset(5, 3)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">5+3</button>
+                            <button type="button" data-preset="10+0" onclick="applyClockPreset(10, 0)" class="clock-preset-btn h-7 rounded-lg border border-amber-500/60 bg-amber-500/15 text-amber-400 text-[11px] font-mono font-bold transition-all">10+0</button>
+                            <button type="button" data-preset="15+10" onclick="applyClockPreset(15, 10)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">15+10</button>
+                            <button type="button" data-preset="30+0" onclick="applyClockPreset(30, 0)" class="clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all">30+0</button>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 h-8">
+                                <label for="clock-minutes-input" class="text-[10px] sm:text-xs font-medium text-slate-400">Minutes / side</label>
+                                <input type="number" id="clock-minutes-input" min="1" max="180" value="10" onchange="updateCustomClockValues()" oninput="updateCustomClockValues()" class="w-12 text-right font-mono font-bold text-xs sm:text-sm bg-transparent text-amber-400 focus:outline-none">
+                            </div>
+                            <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-lg px-2.5 h-8">
+                                <label for="clock-increment-input" class="text-[10px] sm:text-xs font-medium text-slate-400">Increment (sec)</label>
+                                <input type="number" id="clock-increment-input" min="0" max="60" value="0" onchange="updateCustomClockValues()" oninput="updateCustomClockValues()" class="w-12 text-right font-mono font-bold text-xs sm:text-sm bg-transparent text-amber-400 focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Cloud Stockfish & Tablebase Toggle -->
-                <label for="online-db-toggle" id="cloud-db-row" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                <label for="online-db-toggle" id="cloud-db-row" class="md:col-span-2 h-11 sm:h-12 flex items-center justify-between px-3 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                     <div class="flex items-center space-x-2.5 min-w-0 pr-2">
-                        <i class="fa-solid fa-cloud-bolt text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <i class="fa-solid fa-cloud-bolt text-amber-400 text-base sm:text-lg w-5 text-center shrink-0"></i>
                         <div class="min-w-0">
                             <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Stockfish 19 Cloud &amp; DB</span>
                             <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Cloud SF19, Lichess Eval &amp; Tablebase</span>
@@ -341,12 +401,12 @@
                 </label>
 
                 <!-- Sound Toggle -->
-                <label for="sound-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                <label for="sound-toggle" class="h-11 sm:h-12 flex items-center justify-between px-3 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                     <div class="flex items-center space-x-2.5 min-w-0 pr-2">
-                        <i id="sound-icon" class="fa-solid fa-volume-high text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <i id="sound-icon" class="fa-solid fa-volume-high text-amber-400 text-base sm:text-lg w-5 text-center shrink-0"></i>
                         <div class="min-w-0">
                             <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Sound Effects</span>
-                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Audio feedback on moves</span>
+                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Audio on moves</span>
                         </div>
                     </div>
                     <div class="relative inline-flex items-center shrink-0">
@@ -356,12 +416,12 @@
                 </label>
 
                 <!-- Flip Board Toggle -->
-                <label for="flip-toggle" class="h-12 sm:h-16 flex items-center justify-between px-3 py-2 sm:p-4 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
+                <label for="flip-toggle" class="h-11 sm:h-12 flex items-center justify-between px-3 bg-slate-800/60 border border-slate-700/60 rounded-xl cursor-pointer active:bg-slate-800 transition-colors">
                     <div class="flex items-center space-x-2.5 min-w-0 pr-2">
-                        <i class="fa-solid fa-rotate text-amber-400 text-base sm:text-xl w-5 text-center shrink-0"></i>
+                        <i class="fa-solid fa-rotate text-amber-400 text-base sm:text-lg w-5 text-center shrink-0"></i>
                         <div class="min-w-0">
                             <span class="block font-medium text-slate-200 text-xs sm:text-sm truncate">Flip Board View</span>
-                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Reverse default board orientation</span>
+                            <span class="block text-[10px] sm:text-xs text-slate-400 truncate">Reverse orientation</span>
                         </div>
                     </div>
                     <div class="relative inline-flex items-center shrink-0">
@@ -374,7 +434,7 @@
         </div>
 
         <div id="start-game-footer" class="shrink-0 pb-1 sm:pb-2">
-            <button onclick="startGame()" class="h-12 sm:h-14 w-full px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-base sm:text-xl shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-2.5">
+            <button onclick="startGame()" class="h-11 sm:h-13 w-full px-6 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-base sm:text-lg shadow-lg shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center space-x-2.5">
                 <i class="fa-solid fa-play"></i>
                 <span>PLAY GAME</span>
             </button>
@@ -410,14 +470,18 @@
             </div>
         </header>
 
-        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-1 sm:p-4 gap-3 lg:gap-8 relative overflow-hidden">
+        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-1 sm:p-4 gap-2 lg:gap-8 relative overflow-hidden">
             
             <div id="board-wrapper-box" class="board-wrapper flex flex-col items-center justify-center">
-                <div id="captured-top" class="w-full h-6 sm:h-7 shrink-0 flex items-center justify-between px-1 mb-0.5 text-slate-400 text-xs sm:text-sm">
-                    <div class="flex items-center space-x-1.5" id="top-player-info">
-                        <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="top-player-name">Opponent</span>
+                <!-- TOP PLAYER BAR (Name + Captured Pieces + Chess Clock) -->
+                <div id="captured-top" class="w-full h-7 sm:h-8 shrink-0 flex items-center justify-between px-1 mb-1 text-slate-400 text-xs sm:text-sm gap-2">
+                    <div class="flex items-center space-x-2 min-w-0 flex-1" id="top-player-info">
+                        <span class="font-semibold text-slate-300 truncate max-w-[140px] sm:max-w-[180px]" id="top-player-name">Opponent</span>
+                        <div id="captured-by-top" class="flex items-center gap-0.5 overflow-hidden"></div>
                     </div>
-                    <div id="captured-by-top" class="flex items-center justify-end gap-0.5 overflow-hidden"></div>
+                    <div id="top-clock-box" class="hidden shrink-0 font-mono font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-400 transition-colors">
+                        10:00
+                    </div>
                 </div>
 
                 <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
@@ -429,54 +493,66 @@
                         <h3 class="text-slate-100 font-bold text-sm sm:text-lg">Choose Promotion</h3>
                         <div id="promotion-choices" class="flex space-x-2.5 sm:space-x-3 bg-slate-800 p-2.5 sm:p-3 rounded-2xl border border-slate-700 shadow-xl"></div>
                     </div>
+                </div>
 
-                    <div id="game-over-modal" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex flex-col items-center justify-center p-3 sm:p-6 text-center">
-                        <div class="bg-slate-900 border border-slate-800 p-4 sm:p-7 rounded-2xl max-w-xs sm:max-w-sm w-full shadow-2xl space-y-2.5 sm:space-y-3.5">
-                            <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-3xl sm:text-5xl"></i>
-                            <h2 id="game-over-title" class="text-lg sm:text-2xl font-bold text-slate-100">Checkmate!</h2>
-                            <p id="game-over-reason" class="text-slate-400 text-xs sm:text-sm">White won by checkmate.</p>
-                            <div class="pt-2 flex flex-col space-y-2">
-                                <button onclick="enterReplayMode()" class="h-10 sm:h-11 w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] border border-amber-500/40 text-amber-400 font-semibold rounded-xl transition-all flex items-center justify-center space-x-2 text-xs sm:text-sm">
-                                    <i class="fa-solid fa-film"></i>
-                                    <span>Review / Replay Match</span>
-                                </button>
-                                <button onclick="restartGame()" class="h-10 sm:h-11 w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-xl transition-all text-xs sm:text-sm">Play Again</button>
-                                <button onclick="returnToSettings()" class="h-10 sm:h-11 w-full bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-xl transition-all text-xs sm:text-sm">Settings</button>
+                <!-- BOTTOM PLAYER BAR (Name + Captured Pieces + Chess Clock) -->
+                <div id="captured-bottom" class="w-full h-7 sm:h-8 shrink-0 flex items-center justify-between px-1 mt-1 text-slate-400 text-xs sm:text-sm gap-2">
+                    <div class="flex items-center space-x-2 min-w-0 flex-1" id="bottom-player-info">
+                        <span class="font-semibold text-slate-300 truncate max-w-[140px] sm:max-w-[180px]" id="bottom-player-name">You</span>
+                        <div id="captured-by-bottom" class="flex items-center gap-0.5 overflow-hidden"></div>
+                    </div>
+                    <div id="bottom-clock-box" class="hidden shrink-0 font-mono font-bold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-slate-700 bg-slate-900/90 text-slate-400 transition-colors">
+                        10:00
+                    </div>
+                </div>
+
+                <!-- Non-Blocking Game Over Result Card (Keeps Final Board Fully Visible) -->
+                <div id="game-over-modal" class="hidden w-full mt-1.5 bg-slate-900/95 border border-amber-500/40 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-xl shrink-0">
+                    <div class="flex items-center justify-between gap-2.5">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                                <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-sm sm:text-base"></i>
                             </div>
+                            <div class="min-w-0">
+                                <h2 id="game-over-title" class="text-xs sm:text-sm font-bold text-slate-100 truncate">White Wins!</h2>
+                                <p id="game-over-reason" class="text-amber-300/90 text-[11px] sm:text-xs font-medium truncate">Victory by checkmate.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-1.5 shrink-0">
+                            <button onclick="restartGame()" class="h-8 sm:h-9 px-2.5 sm:px-3 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-lg transition-all text-xs flex items-center space-x-1">
+                                <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+                                <span>Rematch</span>
+                            </button>
+                            <button onclick="returnToSettings()" class="h-8 sm:h-9 px-2.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-lg border border-slate-700 transition-all text-xs">
+                                Close
+                            </button>
                         </div>
                     </div>
                 </div>
 
-                <div id="captured-bottom" class="w-full h-6 sm:h-7 shrink-0 flex items-center justify-between px-1 mt-0.5 text-slate-400 text-xs sm:text-sm">
-                    <div class="flex items-center space-x-1.5" id="bottom-player-info">
-                        <span class="font-semibold text-slate-300 truncate max-w-[180px]" id="bottom-player-name">You</span>
-                    </div>
-                    <div id="captured-by-bottom" class="flex items-center justify-end gap-0.5 overflow-hidden"></div>
-                </div>
-
-                <!-- Post-Match Replay Controls Bar (Hidden During Active Match) -->
+                <!-- Post-Match Replay Controls Bar (Shown After Match Ends for Move-by-Move Review) -->
                 <div id="replay-bar" class="hidden w-full mt-1.5 bg-slate-900/95 border border-slate-800 rounded-xl p-1.5 flex items-center justify-between gap-1 shadow-lg shrink-0">
                     <div class="flex items-center space-x-1">
-                        <button onclick="replayJumpStart()" title="Start of Match" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayJumpStart()" title="Start of Match" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-backward-fast text-xs"></i>
                         </button>
-                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-backward-step text-xs"></i>
                         </button>
-                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-10 h-9 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
+                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-9 h-8 sm:w-10 sm:h-9 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
                             <i id="replay-play-icon" class="fa-solid fa-play text-xs"></i>
                         </button>
-                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-forward-step text-xs"></i>
                         </button>
-                        <button onclick="replayJumpEnd()" title="End of Match" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                        <button onclick="replayJumpEnd()" title="Final Board Position" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
                             <i class="fa-solid fa-forward-fast text-xs"></i>
                         </button>
                     </div>
                     <div class="flex items-center space-x-1.5">
                         <span id="replay-step-label" class="text-[11px] font-mono text-slate-400 px-1">0 / 0</span>
                         <button id="exit-replay-btn" onclick="exitReplayMode()" class="hidden h-8 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs transition-all">
-                            Summary
+                            Final Position
                         </button>
                     </div>
                 </div>
@@ -543,7 +619,10 @@
             mode: 'ai',
             aiDifficulty: 'gm',
             playerSide: 'w',
-            onlineDb: true
+            onlineDb: true,
+            clockEnabled: false,
+            clockMinutes: 10,
+            clockIncrement: 0
         };
 
         let game = null;
@@ -555,6 +634,17 @@
         let aiMoveTimeout = null;
         let lastAiSourceNote = '';
 
+        // Chess Clock Runtime State
+        const clockState = {
+            wMs: 600000,
+            bMs: 600000,
+            intervalId: null,
+            lastTickTime: null,
+            timeoutWinner: null, // 'w' | 'b' | 'draw' | null
+            lowBeepPlayedW: false,
+            lowBeepPlayedB: false
+        };
+
         // Post-Match Replay State
         let isReplayMode = false;
         let replayIndex = 0;
@@ -565,7 +655,7 @@
         let fbAuth = null;
         const onlineState = {
             roomId: null,
-            role: null, // 'host' (White) | 'guest' (Black)
+            role: null, // 'host' | 'guest'
             playerId: null, // Populated by Firebase Anonymous Auth UID
             roomRef: null,
             movesRef: null,
@@ -604,6 +694,249 @@
         let searchNodes = 0;
         let searchDeadline = 0;
         let searchAborted = false;
+
+        // --- CHESS CLOCK CONTROLS & TIMING ENGINE ---
+        function getTimeControlCategory(mins, inc) {
+            const totalEstSec = mins * 60 + inc * 40;
+            if (totalEstSec < 180) return 'Bullet';
+            if (totalEstSec <= 600) return 'Blitz';
+            if (totalEstSec < 3600) return 'Rapid';
+            return 'Classical';
+        }
+
+        function updateClockSummaryLabel() {
+            const label = document.getElementById('clock-summary-label');
+            const icon = document.getElementById('clock-icon');
+            if (!label || !icon) return;
+
+            if (!config.clockEnabled) {
+                label.textContent = 'Disabled • Unlimited time';
+                icon.className = 'fa-solid fa-stopwatch text-slate-500 text-base sm:text-lg w-5 text-center shrink-0';
+            } else {
+                const cat = getTimeControlCategory(config.clockMinutes, config.clockIncrement);
+                label.textContent = `${cat} • ${config.clockMinutes} min + ${config.clockIncrement}s increment`;
+                icon.className = 'fa-solid fa-stopwatch text-amber-400 text-base sm:text-lg w-5 text-center shrink-0';
+            }
+        }
+
+        function toggleChessClock(enabled) {
+            config.clockEnabled = enabled;
+            const panel = document.getElementById('clock-config-panel');
+            if (panel) {
+                if (enabled) panel.classList.remove('hidden');
+                else panel.classList.add('hidden');
+            }
+            updateClockSummaryLabel();
+        }
+
+        function applyClockPreset(mins, inc) {
+            config.clockMinutes = mins;
+            config.clockIncrement = inc;
+            const minInput = document.getElementById('clock-minutes-input');
+            const incInput = document.getElementById('clock-increment-input');
+            if (minInput) minInput.value = mins;
+            if (incInput) incInput.value = inc;
+            highlightActiveClockPreset();
+            updateClockSummaryLabel();
+        }
+
+        function updateCustomClockValues() {
+            const minInput = document.getElementById('clock-minutes-input');
+            const incInput = document.getElementById('clock-increment-input');
+            let mins = parseInt(minInput.value, 10);
+            let inc = parseInt(incInput.value, 10);
+
+            if (isNaN(mins) || mins < 1) mins = 1;
+            if (mins > 180) mins = 180;
+            if (isNaN(inc) || inc < 0) inc = 0;
+            if (inc > 60) inc = 60;
+
+            config.clockMinutes = mins;
+            config.clockIncrement = inc;
+            highlightActiveClockPreset();
+            updateClockSummaryLabel();
+        }
+
+        function highlightActiveClockPreset() {
+            const activeKey = `${config.clockMinutes}+${config.clockIncrement}`;
+            document.querySelectorAll('.clock-preset-btn').forEach(btn => {
+                if (btn.dataset.preset === activeKey) {
+                    btn.className = 'clock-preset-btn h-7 rounded-lg border border-amber-500/60 bg-amber-500/15 text-amber-400 text-[11px] font-mono font-bold transition-all';
+                } else {
+                    btn.className = 'clock-preset-btn h-7 rounded-lg border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 text-[11px] font-mono font-semibold transition-all';
+                }
+            });
+        }
+
+        function formatClockMs(ms) {
+            const clamped = Math.max(0, ms);
+            const totalTenths = Math.ceil(clamped / 100);
+            const totalSec = Math.floor(totalTenths / 10);
+            const tenths = totalTenths % 10;
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+
+            if (clamped < 10000) {
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+            }
+            if (mins >= 60) {
+                const hrs = Math.floor(mins / 60);
+                const remMins = mins % 60;
+                return `${hrs}:${String(remMins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function resetChessClock() {
+            stopChessClock();
+            const baseMs = Math.max(1, config.clockMinutes) * 60 * 1000;
+            clockState.wMs = baseMs;
+            clockState.bMs = baseMs;
+            clockState.timeoutWinner = null;
+            clockState.lastTickTime = null;
+            clockState.lowBeepPlayedW = false;
+            clockState.lowBeepPlayedB = false;
+            renderChessClocks();
+        }
+
+        function stopChessClock() {
+            if (clockState.intervalId) {
+                clearInterval(clockState.intervalId);
+                clockState.intervalId = null;
+            }
+            clockState.lastTickTime = null;
+        }
+
+        function startChessClock() {
+            if (!config.clockEnabled || isMatchFinished()) return;
+            if (config.mode === 'online' && !onlineState.opponentConnected) return;
+
+            stopChessClock();
+            clockState.lastTickTime = performance.now();
+            clockState.intervalId = setInterval(tickChessClock, 100);
+            renderChessClocks();
+        }
+
+        function applyClockIncrement(movedColor) {
+            if (!config.clockEnabled || config.clockIncrement <= 0) return;
+            const incMs = config.clockIncrement * 1000;
+            if (movedColor === 'w') {
+                clockState.wMs += incMs;
+            } else {
+                clockState.bMs += incMs;
+            }
+            renderChessClocks();
+        }
+
+        function hasSufficientMatingMaterial(color) {
+            if (!game) return true;
+            const board = game.board();
+            let knights = 0;
+            let bishops = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p || p.color !== color) continue;
+                    if (p.type === 'p' || p.type === 'r' || p.type === 'q') return true;
+                    if (p.type === 'n') knights++;
+                    if (p.type === 'b') bishops++;
+                }
+            }
+            return (bishops >= 2) || (bishops >= 1 && knights >= 1) || (knights >= 3);
+        }
+
+        function tickChessClock() {
+            if (!config.clockEnabled || !game || isMatchFinished() || isReplayMode) {
+                stopChessClock();
+                return;
+            }
+            if (config.mode === 'online' && !onlineState.opponentConnected) {
+                clockState.lastTickTime = performance.now();
+                return;
+            }
+
+            const now = performance.now();
+            const delta = clockState.lastTickTime ? (now - clockState.lastTickTime) : 100;
+            clockState.lastTickTime = now;
+
+            const activeTurn = game.turn();
+            if (activeTurn === 'w') {
+                clockState.wMs = Math.max(0, clockState.wMs - delta);
+                if (clockState.wMs <= 10000 && clockState.wMs > 0 && !clockState.lowBeepPlayedW) {
+                    clockState.lowBeepPlayedW = true;
+                    audio.playLowTime();
+                }
+                if (clockState.wMs === 0) {
+                    stopChessClock();
+                    clockState.timeoutWinner = hasSufficientMatingMaterial('b') ? 'b' : 'draw';
+                    renderChessClocks();
+                    handleGameOver();
+                    return;
+                }
+            } else {
+                clockState.bMs = Math.max(0, clockState.bMs - delta);
+                if (clockState.bMs <= 10000 && clockState.bMs > 0 && !clockState.lowBeepPlayedB) {
+                    clockState.lowBeepPlayedB = true;
+                    audio.playLowTime();
+                }
+                if (clockState.bMs === 0) {
+                    stopChessClock();
+                    clockState.timeoutWinner = hasSufficientMatingMaterial('w') ? 'w' : 'draw';
+                    renderChessClocks();
+                    handleGameOver();
+                    return;
+                }
+            }
+
+            renderChessClocks();
+        }
+
+        function renderChessClocks() {
+            const topBox = document.getElementById('top-clock-box');
+            const bottomBox = document.getElementById('bottom-clock-box');
+            if (!topBox || !bottomBox) return;
+
+            if (!config.clockEnabled) {
+                topBox.classList.add('hidden');
+                bottomBox.classList.add('hidden');
+                return;
+            }
+
+            topBox.classList.remove('hidden');
+            bottomBox.classList.remove('hidden');
+
+            const flipped = isBoardFlipped();
+            const topColor = flipped ? 'w' : 'b';
+            const bottomColor = flipped ? 'b' : 'w';
+
+            const topMs = topColor === 'w' ? clockState.wMs : clockState.bMs;
+            const bottomMs = bottomColor === 'w' ? clockState.wMs : clockState.bMs;
+
+            topBox.textContent = formatClockMs(topMs);
+            bottomBox.textContent = formatClockMs(bottomMs);
+
+            const activeTurn = game ? game.turn() : 'w';
+            const running = !isMatchFinished() && !isReplayMode && !(config.mode === 'online' && !onlineState.opponentConnected);
+
+            const styleClockBox = (el, color, ms) => {
+                const isActive = running && activeTurn === color;
+                const isLow = ms <= 15000;
+                const isFlagged = ms === 0;
+
+                if (isFlagged) {
+                    el.className = 'shrink-0 font-mono font-extrabold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-red-500 bg-red-500/25 text-red-300';
+                } else if (isActive && isLow) {
+                    el.className = 'shrink-0 font-mono font-extrabold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-red-500/80 bg-red-500/20 text-red-300 shadow-sm animate-pulse';
+                } else if (isActive) {
+                    el.className = 'shrink-0 font-mono font-extrabold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-amber-500/70 bg-amber-500/20 text-amber-300 shadow-sm';
+                } else {
+                    el.className = 'shrink-0 font-mono font-semibold text-xs sm:text-sm px-2.5 py-0.5 rounded-lg border border-slate-700/80 bg-slate-900/90 text-slate-400';
+                }
+            };
+
+            styleClockBox(topBox, topColor, topMs);
+            styleClockBox(bottomBox, bottomColor, bottomMs);
+        }
 
         // --- FIREBASE ANONYMOUS AUTH & REALTIME DATABASE CONNECTION ---
         async function ensureAnonymousAuth() {
@@ -679,10 +1012,11 @@
 
             cleanupOnlineListeners();
             const roomId = generateRoomCode();
+            const chosenHostColor = config.playerSide === 'b' ? 'b' : 'w';
             onlineState.roomId = roomId;
             onlineState.role = 'host';
             onlineState.connected = true;
-            config.playerSide = 'w';
+            config.playerSide = chosenHostColor;
 
             const roomRef = fbDb.ref(`rooms/${roomId}`);
             onlineState.roomRef = roomRef;
@@ -691,6 +1025,12 @@
                 await roomRef.set({
                     createdAt: firebase.database.ServerValue.TIMESTAMP,
                     resetId: 'init',
+                    hostColor: chosenHostColor,
+                    clock: {
+                        enabled: config.clockEnabled,
+                        minutes: config.clockMinutes,
+                        increment: config.clockIncrement
+                    },
                     players: {
                         host: { id: onlineState.playerId, online: true }
                     }
@@ -698,11 +1038,18 @@
 
                 roomRef.child('players/host/online').onDisconnect().set(false);
 
+                const sideContainer = document.getElementById('side-select-container');
+                if (sideContainer) {
+                    sideContainer.classList.add('opacity-40', 'pointer-events-none');
+                }
+
+                const hostSideText = chosenHostColor === 'w' ? 'White' : 'Black';
+                document.getElementById('created-room-side-label').textContent = `Your Room Code (You play ${hostSideText})`;
                 document.getElementById('display-room-code').textContent = roomId;
                 document.getElementById('created-room-box').classList.remove('hidden');
                 document.getElementById('join-room-box').classList.add('hidden');
                 document.getElementById('create-room-btn').classList.add('hidden');
-                setLobbyStatus('Waiting for opponent to join room...');
+                setLobbyStatus(`Waiting for opponent to join (plays ${chosenHostColor === 'w' ? 'Black' : 'White'})...`);
 
                 attachRoomListeners(roomRef);
             } catch (err) {
@@ -761,11 +1108,26 @@
                     return;
                 }
 
+                // Sync host's clock configuration if defined in room
+                if (roomData.clock) {
+                    config.clockEnabled = !!roomData.clock.enabled;
+                    config.clockMinutes = roomData.clock.minutes || 10;
+                    config.clockIncrement = roomData.clock.increment || 0;
+                    const clockToggleEl = document.getElementById('clock-toggle');
+                    if (clockToggleEl) clockToggleEl.checked = config.clockEnabled;
+                    toggleChessClock(config.clockEnabled);
+                    applyClockPreset(config.clockMinutes, config.clockIncrement);
+                }
+
+                // Assign guest the opposite side of the host's chosen color
+                const hostColor = roomData.hostColor === 'b' ? 'b' : 'w';
+                const guestColor = hostColor === 'w' ? 'b' : 'w';
+                setPlayerSide(guestColor);
+
                 onlineState.roomId = roomId;
                 onlineState.role = 'guest';
                 onlineState.connected = true;
                 onlineState.roomRef = roomRef;
-                config.playerSide = 'b';
 
                 roomRef.child('players/guest/online').onDisconnect().set(false);
 
@@ -782,10 +1144,16 @@
                 onlineState.roomRef.remove().catch(() => {});
             }
             cleanupOnlineListeners();
+            if (config.mode === 'online') {
+                const sideContainer = document.getElementById('side-select-container');
+                if (sideContainer) {
+                    sideContainer.classList.remove('opacity-40', 'pointer-events-none');
+                }
+            }
             document.getElementById('created-room-box').classList.add('hidden');
             document.getElementById('join-room-box').classList.remove('hidden');
             document.getElementById('create-room-btn').classList.remove('hidden');
-            setLobbyStatus('Create a room or enter an opponent\'s 5-letter room code.');
+            setLobbyStatus('Choose your pieces above, then create a room or enter an opponent\'s 5-letter code.');
         }
 
         function copyRoomInvite() {
@@ -820,6 +1188,9 @@
                 }
 
                 if (config.mode === 'online' && !document.getElementById('game-page').classList.contains('hidden')) {
+                    if (onlineState.opponentConnected && config.clockEnabled && !clockState.intervalId && !isMatchFinished()) {
+                        startChessClock();
+                    }
                     updateUI();
                 }
             });
@@ -873,9 +1244,13 @@
             selectedSquare = null;
             possibleMoves = [];
 
+            resetChessClock();
             updatePlayerLabels();
             renderBoard();
             updateUI();
+            if (config.clockEnabled && onlineState.opponentConnected) {
+                startChessClock();
+            }
         }
 
         // --- SMOOTH PIECE GLIDE ANIMATION ENGINE ---
@@ -1045,7 +1420,6 @@
         function initStockfishWorker() {
             if (sfWorker) return;
             try {
-                // Uses fast ~2MB single-threaded Stockfish lite WASM build with automatic fallback to SF10 JS
                 const workerCode = `
                     let loaded = false;
                     const candidates = [
@@ -1136,7 +1510,6 @@
                             let chosenInfo = sfBestInfo.scoreText;
                             let nextPonderUci = ponderToken;
 
-                            // Anti-draw sharpening on GM mode: pick 2nd PV if within 0.15 pawns in opening/middlegame
                             if (config.aiDifficulty === 'gm' && game && game.history().length >= 6 && game.history().length <= 44) {
                                 const pv1 = sfMultiPvLines.get(1);
                                 const pv2 = sfMultiPvLines.get(2);
@@ -1183,7 +1556,7 @@
         }
 
         function startBackgroundPonder(predictedPlayerUci = null) {
-            if (config.mode !== 'ai' || !sfWorker || !sfReady || !game || game.game_over()) return;
+            if (config.mode !== 'ai' || !sfWorker || !sfReady || !game || isMatchFinished()) return;
             if (game.turn() !== config.playerSide) return;
 
             stopBackgroundPonder();
@@ -1196,7 +1569,6 @@
                 if (!valid) chosenPrediction = null;
             }
 
-            // If cloud tier didn't supply a ponder move, pick top tactical/positional player candidate
             if (!chosenPrediction) {
                 const candidateMoves = orderMoves(game.moves({ verbose: true }), 0);
                 if (candidateMoves.length === 0) return;
@@ -1262,7 +1634,15 @@
                     hard:   { movetime: 1100, depth: 16 },
                     gm:     { movetime: 1800, depth: 22 }
                 };
-                const cfg = budgetMap[difficulty] || budgetMap.gm;
+                const cfg = { ...(budgetMap[difficulty] || budgetMap.gm) };
+
+                // Scale AI search time when Chess Clock is active so AI never flags
+                if (config.clockEnabled) {
+                    const aiColor = config.playerSide === 'w' ? 'b' : 'w';
+                    const aiRemainingMs = aiColor === 'w' ? clockState.wMs : clockState.bMs;
+                    const maxSafeThinkMs = Math.max(80, Math.floor(aiRemainingMs / 22));
+                    cfg.movetime = Math.min(cfg.movetime, maxSafeThinkMs);
+                }
 
                 sfBestInfo = { scoreText: '', ponderUci: null };
                 sfMultiPvLines.clear();
@@ -1496,6 +1876,21 @@
                 osc.start();
                 osc.stop(this.ctx.currentTime + 0.2);
             }
+            playLowTime() {
+                if (!config.sound) return;
+                this.init();
+                if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.14);
+            }
             playGameOver() {
                 if (!config.sound) return;
                 this.init();
@@ -1551,13 +1946,14 @@
             const pvpBtn = document.getElementById('mode-pvp-btn');
             const onlineBtn = document.getElementById('mode-online-btn');
             const sideContainer = document.getElementById('side-select-container');
+            const sideLabel = document.getElementById('side-select-label');
             const aiDiffContainer = document.getElementById('ai-diff-container');
             const onlineLobby = document.getElementById('online-lobby-container');
             const cloudDbRow = document.getElementById('cloud-db-row');
             const startFooter = document.getElementById('start-game-footer');
 
-            const activeCls = 'h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
-            const inactiveCls = 'h-10 sm:h-12 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+            const activeCls = 'h-9 sm:h-11 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+            const inactiveCls = 'h-9 sm:h-11 flex items-center justify-center space-x-1.5 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
 
             aiBtn.className = mode === 'ai' ? activeCls : inactiveCls;
             pvpBtn.className = mode === 'pvp' ? activeCls : inactiveCls;
@@ -1565,7 +1961,13 @@
 
             if (mode === 'online') {
                 onlineLobby.classList.remove('hidden');
-                sideContainer.classList.add('hidden');
+                sideContainer.classList.remove('hidden');
+                if (onlineState.roomId) {
+                    sideContainer.classList.add('opacity-40', 'pointer-events-none');
+                } else {
+                    sideContainer.classList.remove('opacity-40', 'pointer-events-none');
+                }
+                if (sideLabel) sideLabel.textContent = 'Host Pieces';
                 aiDiffContainer.classList.add('hidden');
                 cloudDbRow.classList.add('hidden');
                 startFooter.classList.add('hidden');
@@ -1573,6 +1975,7 @@
             } else {
                 onlineLobby.classList.add('hidden');
                 sideContainer.classList.remove('hidden');
+                if (sideLabel) sideLabel.textContent = 'Play As';
                 aiDiffContainer.classList.remove('hidden');
                 cloudDbRow.classList.remove('hidden');
                 startFooter.classList.remove('hidden');
@@ -1593,11 +1996,11 @@
             const bBtn = document.getElementById('side-black-btn');
 
             if (side === 'w') {
-                wBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
-                bBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                wBtn.className = 'h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                bBtn.className = 'h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
             } else {
-                bBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
-                wBtn.className = 'h-10 sm:h-12 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
+                bBtn.className = 'h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 text-xs sm:text-sm font-medium active:scale-[0.98] transition-all';
+                wBtn.className = 'h-9 sm:h-11 flex items-center justify-center space-x-2 px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-xs sm:text-sm font-medium hover:border-slate-600 active:scale-[0.98] transition-all';
             }
         }
 
@@ -1607,9 +2010,9 @@
                 const btn = document.getElementById(`diff-${d}-btn`);
                 if (!btn) return;
                 if (d === diff) {
-                    btn.className = 'h-10 sm:h-12 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all';
+                    btn.className = 'h-9 sm:h-11 px-2 rounded-xl border border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold text-xs sm:text-sm active:scale-[0.98] transition-all';
                 } else {
-                    btn.className = 'h-10 sm:h-12 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
+                    btn.className = 'h-9 sm:h-11 px-2 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 font-medium text-xs sm:text-sm hover:border-slate-600 active:scale-[0.98] transition-all';
                 }
             });
         }
@@ -1628,10 +2031,10 @@
             config.sound = enabled;
             const icon = document.getElementById('sound-icon');
             if (enabled) {
-                icon.className = 'fa-solid fa-volume-high text-amber-400 text-base sm:text-xl w-5 text-center shrink-0';
+                icon.className = 'fa-solid fa-volume-high text-amber-400 text-base sm:text-lg w-5 text-center shrink-0';
                 audio.init();
             } else {
-                icon.className = 'fa-solid fa-volume-xmark text-slate-500 text-base sm:text-xl w-5 text-center shrink-0';
+                icon.className = 'fa-solid fa-volume-xmark text-slate-500 text-base sm:text-lg w-5 text-center shrink-0';
             }
         }
 
@@ -1661,9 +2064,13 @@
             selectedSquare = null;
             possibleMoves = [];
             
+            resetChessClock();
             updatePlayerLabels();
             renderBoard();
             updateUI();
+            if (config.clockEnabled) {
+                startChessClock();
+            }
 
             if (config.mode === 'ai' && config.playerSide === 'b' && game.turn() === 'w') {
                 triggerAIMove();
@@ -1674,6 +2081,7 @@
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopBackgroundPonder();
             stopReplayAutoPlay();
+            stopChessClock();
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
@@ -1693,7 +2101,74 @@
 
         // --- POST-MATCH ONLY REPLAY SYSTEM ---
         function isMatchFinished() {
-            return game && game.game_over();
+            return (game && game.game_over()) || Boolean(clockState.timeoutWinner);
+        }
+
+        function getGameOutcomeDetails() {
+            if (!game || !isMatchFinished()) return null;
+
+            if (clockState.timeoutWinner) {
+                if (clockState.timeoutWinner === 'draw') {
+                    return {
+                        shortStatus: 'Draw • Time Out',
+                        title: 'Draw!',
+                        reason: 'Timeout vs. insufficient mating material.',
+                        iconClass: 'fa-solid fa-handshake text-amber-400 text-sm sm:text-base'
+                    };
+                }
+                const winner = clockState.timeoutWinner === 'w' ? 'White' : 'Black';
+                const loser = clockState.timeoutWinner === 'w' ? 'Black' : 'White';
+                return {
+                    shortStatus: `${winner} Wins • Time Out`,
+                    title: `${winner} Wins!`,
+                    reason: `${loser} ran out of time.`,
+                    iconClass: 'fa-solid fa-hourglass-end text-amber-400 text-sm sm:text-base'
+                };
+            }
+
+            if (game.in_checkmate()) {
+                const winner = game.turn() === 'w' ? 'Black' : 'White';
+                return {
+                    shortStatus: `${winner} Wins • Checkmate`,
+                    title: `${winner} Wins!`,
+                    reason: 'Victory by checkmate.',
+                    iconClass: 'fa-solid fa-trophy text-amber-400 text-sm sm:text-base'
+                };
+            }
+
+            if (game.in_stalemate()) {
+                return {
+                    shortStatus: 'Draw • Stalemate',
+                    title: 'Draw!',
+                    reason: 'Game ended in stalemate (no legal moves).',
+                    iconClass: 'fa-solid fa-handshake text-amber-400 text-sm sm:text-base'
+                };
+            }
+
+            if (game.in_threefold_repetition()) {
+                return {
+                    shortStatus: 'Draw • Repetition',
+                    title: 'Draw!',
+                    reason: 'Draw by threefold repetition.',
+                    iconClass: 'fa-solid fa-handshake text-amber-400 text-sm sm:text-base'
+                };
+            }
+
+            if (game.insufficient_material()) {
+                return {
+                    shortStatus: 'Draw • Insufficient Material',
+                    title: 'Draw!',
+                    reason: 'Draw by insufficient mating material.',
+                    iconClass: 'fa-solid fa-handshake text-amber-400 text-sm sm:text-base'
+                };
+            }
+
+            return {
+                shortStatus: 'Draw • 50-Move Rule',
+                title: 'Draw!',
+                reason: 'Draw by fifty-move rule or agreement.',
+                iconClass: 'fa-solid fa-handshake text-amber-400 text-sm sm:text-base'
+            };
         }
 
         function buildReplayInstance(targetStep) {
@@ -1713,7 +2188,6 @@
             if (totalMoves === 0) return;
 
             clearAnimationLayer();
-            document.getElementById('game-over-modal').classList.add('hidden');
             isReplayMode = true;
             selectedSquare = null;
             possibleMoves = [];
@@ -1733,10 +2207,6 @@
 
             renderBoard();
             updateUI();
-
-            if (isMatchFinished()) {
-                document.getElementById('game-over-modal').classList.remove('hidden');
-            }
         }
 
         function replayJumpStart() {
@@ -1804,7 +2274,7 @@
             if (total === 0) return;
             stopReplayAutoPlay();
             clearAnimationLayer();
-            if (!isReplayMode) isReplayMode = true;
+            isReplayMode = false;
             replayIndex = total;
             renderBoard();
             updateUI();
@@ -1919,7 +2389,7 @@
         }
 
         function handleSquareClick(square) {
-            if (isReplayMode || isAiThinking || isAnimatingMove || game.game_over()) return;
+            if (isReplayMode || isAiThinking || isAnimatingMove || isMatchFinished()) return;
             if (config.mode === 'online' && !onlineState.opponentConnected) return;
             if ((config.mode === 'ai' || config.mode === 'online') && game.turn() !== config.playerSide) return;
 
@@ -1955,9 +2425,11 @@
         }
 
         async function executeMove(moveObj, isRemote = false) {
+            if (isMatchFinished()) return;
             const moveResult = game.move(moveObj);
             if (moveResult) {
                 replayIndex = game.history().length;
+                applyClockIncrement(moveResult.color);
 
                 // Push local move to Firebase Realtime DB in Online Mode
                 if (config.mode === 'online' && !isRemote && onlineState.movesRef) {
@@ -1990,7 +2462,7 @@
                 updateUI();
                 await animateMoveTransition(moveResult, { reverse: false, durationMs: 220 });
 
-                if (game.game_over()) {
+                if (isMatchFinished()) {
                     handleGameOver();
                     return;
                 }
@@ -2212,7 +2684,7 @@
 
         // --- MASTER AI MOVE ORCHESTRATOR ---
         async function makeAIMove() {
-            if (game.game_over()) return;
+            if (isMatchFinished()) return;
 
             const aiColor = game.turn();
             const fen = game.fen();
@@ -2221,6 +2693,7 @@
             // Tier 1: Perfect 7-Piece Syzygy Endgame Tablebase
             const tbUci = await queryOnlineTablebaseMove(fen);
             if (tbUci) {
+                if (isMatchFinished()) return;
                 const tbMove = game.move(uciToMoveObj(tbUci));
                 if (tbMove) {
                     lastAiSourceNote = 'Syzygy Tablebase';
@@ -2233,6 +2706,7 @@
             if (game.history().length <= 16) {
                 const openingUci = await queryOnlineOpeningMove(fen, aiColor);
                 if (openingUci) {
+                    if (isMatchFinished()) return;
                     const opMove = game.move(uciToMoveObj(openingUci));
                     if (opMove) {
                         lastAiSourceNote = 'Master Book';
@@ -2245,6 +2719,7 @@
             // Tier 3: Lichess Cloud Eval
             const cloudEval = await queryLichessCloudEval(fen);
             if (cloudEval) {
+                if (isMatchFinished()) return;
                 const ceMove = game.move(uciToMoveObj(cloudEval.uci));
                 if (ceMove) {
                     lastAiSourceNote = cloudEval.label;
@@ -2256,6 +2731,7 @@
             // Tier 4: Stockfish 19 Cloud Engine
             const sf19Cloud = await queryStockfish19Cloud(fen);
             if (sf19Cloud) {
+                if (isMatchFinished()) return;
                 const sf19Move = game.move(uciToMoveObj(sf19Cloud.uci));
                 if (sf19Move) {
                     lastAiSourceNote = sf19Cloud.label;
@@ -2267,6 +2743,7 @@
             // Tier 5: Local In-Browser Stockfish 19 WASM Web Worker
             const localSf = await queryLocalStockfishWorker(fen, config.aiDifficulty);
             if (localSf && localSf.uci) {
+                if (isMatchFinished()) return;
                 const sfLocalMove = game.move(uciToMoveObj(localSf.uci));
                 if (sfLocalMove) {
                     lastAiSourceNote = `${sfEngineName} ${localSf.info || ''}`.trim();
@@ -2280,14 +2757,16 @@
         }
 
         async function finalizeAIMove(moveResult, predictedPonderUci = null) {
+            if (isMatchFinished()) return;
             replayIndex = game.history().length;
+            applyClockIncrement(moveResult.color);
             if (moveResult.captured) audio.playCapture();
             else audio.playMove();
             if (game.in_check()) audio.playCheck();
             renderBoard();
             updateUI();
             await animateMoveTransition(moveResult, { reverse: false, durationMs: 240 });
-            if (game.game_over()) {
+            if (isMatchFinished()) {
                 handleGameOver();
             } else {
                 startBackgroundPonder(predictedPonderUci);
@@ -2296,6 +2775,7 @@
 
         // --- TIER 6: BUILT-IN FALLBACK ENGINE ---
         async function runBuiltInSearchEngine(aiColor) {
+            if (isMatchFinished()) return;
             const legalMoves = game.moves({ verbose: true });
             if (legalMoves.length === 0) return;
 
@@ -2310,7 +2790,11 @@
             }
 
             const maxDepth = config.aiDifficulty === 'medium' ? 3 : (config.aiDifficulty === 'hard' ? 4 : 5);
-            const timeBudgetMs = config.aiDifficulty === 'medium' ? 800 : (config.aiDifficulty === 'hard' ? 1600 : 2500);
+            let timeBudgetMs = config.aiDifficulty === 'medium' ? 800 : (config.aiDifficulty === 'hard' ? 1600 : 2500);
+            if (config.clockEnabled) {
+                const aiRemainingMs = aiColor === 'w' ? clockState.wMs : clockState.bMs;
+                timeBudgetMs = Math.min(timeBudgetMs, Math.max(80, Math.floor(aiRemainingMs / 25)));
+            }
 
             searchNodes = 0;
             searchAborted = false;
@@ -2445,7 +2929,7 @@
             if (wBishops >= 2) { mgWhite += 35; egWhite += 55; }
             if (bBishops >= 2) { mgBlack += 35; egBlack += 55; }
 
-            // Passed-pawn evaluation bonus (scales heavily in endgames)
+            // Passed-pawn evaluation bonus
             const passedBonusMg = [0, 5, 10, 18, 30, 50, 80, 0];
             const passedBonusEg = [0, 12, 24, 42, 70, 115, 175, 0];
             for (let r = 1; r < 7; r++) {
@@ -2557,10 +3041,8 @@
             }
 
             const inCheck = game.in_check();
-            // Check extension: extend search by +1 ply when escaping check (capped to avoid explosion)
             const effectiveDepth = (inCheck && ply < 12) ? depth + 1 : depth;
 
-            // Null-Move Pruning (NMP): prune dead branches when not in check and non-pawn pieces exist
             if (!inCheck && effectiveDepth >= 3 && ply > 0 && beta < 50000) {
                 const bState = game.board();
                 let nonPawnCount = 0;
@@ -2659,10 +3141,13 @@
             const sourceBadge = document.getElementById('ai-source-badge');
             const isWhiteTurn = activeBoardGame.turn() === 'w';
 
-            turnDot.className = `w-2.5 h-2.5 rounded-full inline-block shadow shrink-0 ${isWhiteTurn ? 'bg-slate-100' : 'bg-slate-900 border border-slate-600'}`;
+            turnDot.className = `w-2.5 h-2.5 rounded-full inline-block shadow shrink-0 ${matchEnded ? 'bg-amber-400' : (isWhiteTurn ? 'bg-slate-100' : 'bg-slate-900 border border-slate-600')}`;
             
             if (matchEnded && isReplayMode) {
                 statusText.innerText = `Replay (${replayIndex}/${game.history().length})`;
+            } else if (matchEnded) {
+                const outcome = getGameOutcomeDetails();
+                statusText.innerText = outcome ? outcome.shortStatus : 'Game Over';
             } else if (isAiThinking) {
                 statusText.innerText = `Engine Calculating...`;
             } else if (activeBoardGame.in_check()) {
@@ -2677,6 +3162,8 @@
             } else {
                 statusText.innerText = `${isWhiteTurn ? "White" : "Black"}'s Turn`;
             }
+
+            renderChessClocks();
 
             // Hide Undo button in Online mode
             const mobUndo = document.getElementById('mobile-undo-btn');
@@ -2704,12 +3191,18 @@
                 }
             }
 
-            // Show replay controls ONLY after a match is finished
+            // Show replay controls and adjust board sizing ONLY after a match is finished
             const totalMoves = game.history().length;
             const replayBar = document.getElementById('replay-bar');
             const boardWrapperBox = document.getElementById('board-wrapper-box');
             const replayStepLabel = document.getElementById('replay-step-label');
             const exitReplayBtn = document.getElementById('exit-replay-btn');
+
+            if (matchEnded) {
+                boardWrapperBox.classList.add('has-game-over-banner');
+            } else {
+                boardWrapperBox.classList.remove('has-game-over-banner');
+            }
 
             if (matchEnded && totalMoves > 0) {
                 replayBar.classList.remove('hidden');
@@ -2874,8 +3367,13 @@
             game.reset();
             selectedSquare = null;
             possibleMoves = [];
+
+            resetChessClock();
             renderBoard();
             updateUI();
+            if (config.clockEnabled) {
+                startChessClock();
+            }
 
             if (config.mode === 'ai' && config.playerSide === 'b') {
                 triggerAIMove();
@@ -2895,29 +3393,32 @@
         }
 
         function handleGameOver() {
+            stopBackgroundPonder();
+            stopChessClock();
+            if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
+            isAiThinking = false;
+
+            document.getElementById('promotion-modal').classList.add('hidden');
+            pendingPromotion = null;
+            selectedSquare = null;
+            possibleMoves = [];
+
             audio.playGameOver();
+            renderBoard();
             updateUI();
-            const modal = document.getElementById('game-over-modal');
+
+            const banner = document.getElementById('game-over-modal');
             const title = document.getElementById('game-over-title');
             const reason = document.getElementById('game-over-reason');
+            const icon = document.getElementById('game-over-icon');
+            const outcome = getGameOutcomeDetails();
 
-            if (game.in_checkmate()) {
-                const winner = game.turn() === 'w' ? 'Black' : 'White';
-                title.innerText = `${winner} Wins!`;
-                reason.innerText = `Victory by checkmate.`;
-            } else if (game.in_draw()) {
-                title.innerText = `Draw!`;
-                if (game.in_stalemate()) {
-                    reason.innerText = `Game ended in stalemate.`;
-                } else if (game.in_threefold_repetition()) {
-                    reason.innerText = `Draw by threefold repetition.`;
-                } else if (game.insufficient_material()) {
-                    reason.innerText = `Draw by insufficient material.`;
-                } else {
-                    reason.innerText = `Game ended in a draw.`;
-                }
+            if (outcome) {
+                icon.className = outcome.iconClass;
+                title.innerText = outcome.title;
+                reason.innerText = outcome.reason;
             }
-            modal.classList.remove('hidden');
+            banner.classList.remove('hidden');
         }
 
         document.addEventListener('keydown', (e) => {
@@ -2946,6 +3447,7 @@
         window.onload = function() {
             setBoardTheme('wood');
             initStockfishWorker();
+            updateClockSummaryLabel();
 
             // Auto-switch to Online lobby if opened via ?room=CODE invite link
             const params = new URLSearchParams(window.location.search);
@@ -2957,4 +3459,4 @@
         };
     </script>
 </body>
-</html>
+    </html>
