@@ -1,21 +1,34 @@
-# Chess Master
+# ♟️ Chess Master
 
-Browser-based chess web application hosted on GitHub Pages at `https://jeffry-lacanglacang.github.io/Chess-Master/`.
+A sleek, responsive, single-file browser-based chess application designed for both desktop and mobile touchscreens. Play against an AI engine, challenge friends in real-time online multiplayer, or analyze positions offline.
 
-## Overview
+**Live Demo:** [jeffry-lacanglacang.github.io/Chess-Master](https://jeffry-lacanglacang.github.io/Chess-Master/)
 
-Chess Master provides interactive gameplay against an AI opponent or a second human player on the same device, paired with engine evaluation, board customization, move history tracking, and match replay controls.
+---
 
-## Key Features
+## ✨ Features
 
-Game modes support playing against AI or two-player local matches, with side selection for White or Black and four selectable AI strength tiers: Easy, Club, Master, and GM.
+* **Single-Player vs. AI:** Configurable engine difficulty levels powered by Stockfish WASM / built-in evaluation.
+* **Online Multiplayer:** Real-time peer-to-peer / room-based matchmaking via Firebase.
+* **Local Two-Player (Pass & Play):** Play face-to-face on the same device with optional board auto-flip.
+* **Full Chess Ruleset:** Complete validation for castling, *en passant*, pawn promotion, threefold repetition, 50-move rule, check, checkmate, and stalemate.
+* **Game Controls & Analysis:**
+  * Move history with algebraic notation
+  * Undo / Takeback move support
+  * Legal move highlighting & last-move indicators
+  * Custom board themes and piece styles
+  * Edge-to-edge full-screen mode & keyboard navigation
+* **Offline Persistence:** Automatically saves active games and preferences locally via `localStorage`.
 
-Engine and database integration combines Stockfish 19 Cloud, local Stockfish WASM, Lichess evaluation, and Syzygy tablebase support.
+---
 
-Board and interface customization includes four board themes (Classic Wood, Emerald Green, Slate Gray, and Ocean Blue), toggleable sound effects for move feedback, and a board-flip option to reverse default orientation.
+## 🚀 Getting Started
 
-Match controls and review tools track turn state and move history, support pawn promotion selection, handle checkmate detection, and offer undo, restart, play again, and match review or replay actions.
+### Play Online
+Open the live deployment directly in any modern browser:  
+👉 **[Launch Chess Master](https://jeffry-lacanglacang.github.io/Chess-Master/)**
 
-## Usage
-
-Open `https://jeffry-lacanglacang.github.io/Chess-Master/` in a modern web browser, configure your preferred game mode, side, AI strength, board theme, and audio or board-flip settings, then select **PLAY GAME** to start. Use **Undo** or **Restart** during play, or choose **Review / Replay Match** or **Play Again** when a game concludes.
+### Run Locally
+1. Clone the repository:
+   ```bash
+   git clone [https://github.com/jeffry-lacanglacang/Chess-Master.git](https://github.com/jeffry-lacanglacang/Chess-Master.git)
