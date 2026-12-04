@@ -115,8 +115,14 @@
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            touch-action: manipulation;
+            touch-action: none;
             transition: background-color 0.12s ease;
+        }
+
+        .board-square:focus-visible {
+            outline: 2px solid #f59e0b;
+            outline-offset: -2px;
+            z-index: 15;
         }
 
         .piece {
@@ -129,6 +135,19 @@
             pointer-events: none;
             will-change: transform;
             transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Drag Ghost Piece */
+        #drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 60;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            transform: translate(-50%, -55%) scale(1.18);
+            filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.55));
+            will-change: left, top;
         }
 
         /* Floating Animated Piece Layer */
@@ -195,6 +214,10 @@
             border-radius: 50%;
             z-index: 5;
             pointer-events: none;
+        }
+
+        .drag-target-hover {
+            box-shadow: inset 0 0 0 3px rgba(245, 158, 11, 0.9);
         }
 
         .last-move-highlight {
@@ -485,7 +508,7 @@
                 </div>
 
                 <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
-                    <div id="chess-board" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
+                    <div id="chess-board" role="grid" aria-label="Chessboard" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
                     <!-- Dedicated GPU Animation Layer -->
                     <div id="animation-layer"></div>
 
@@ -633,8 +656,22 @@
         let isAnimatingMove = false;
         let aiMoveTimeout = null;
         let lastAiSourceNote = '';
+        let matchGeneration = 0; // Guards against late async AI callbacks after reset/timeout
 
-        // Chess Clock Runtime State
+        // Pointer Drag-and-Drop State
+        const dragState = {
+            active: false,
+            pointerId: null,
+            fromSquare: null,
+            startX: 0,
+            startY: 0,
+            hasMoved: false,
+            ghostEl: null,
+            originPieceEl: null,
+            hoveredSquareEl: null
+        };
+
+        // Chess Clock Runtime State + Undo History Stack
         const clockState = {
             wMs: 600000,
             bMs: 600000,
@@ -642,7 +679,8 @@
             lastTickTime: null,
             timeoutWinner: null, // 'w' | 'b' | 'draw' | null
             lowBeepPlayedW: false,
-            lowBeepPlayedB: false
+            lowBeepPlayedB: false,
+            historyStack: [] // Stores { wMs, bMs } snapshots before each ply for accurate Undo
         };
 
         // Post-Match Replay State
@@ -656,13 +694,14 @@
         const onlineState = {
             roomId: null,
             role: null, // 'host' | 'guest'
-            playerId: null, // Populated by Firebase Anonymous Auth UID
+            playerId: null,
             roomRef: null,
             movesRef: null,
             connected: false,
             opponentConnected: false,
             appliedMoveCount: 0,
-            lastResetId: null
+            lastResetId: null,
+            initialSyncDone: false
         };
 
         // Caches & Engine State
@@ -796,6 +835,7 @@
             clockState.lastTickTime = null;
             clockState.lowBeepPlayedW = false;
             clockState.lowBeepPlayedB = false;
+            clockState.historyStack = [];
             renderChessClocks();
         }
 
@@ -815,6 +855,13 @@
             clockState.lastTickTime = performance.now();
             clockState.intervalId = setInterval(tickChessClock, 100);
             renderChessClocks();
+        }
+
+        function recordClockSnapshot() {
+            clockState.historyStack.push({
+                wMs: clockState.wMs,
+                bMs: clockState.bMs
+            });
         }
 
         function applyClockIncrement(movedColor) {
@@ -992,6 +1039,7 @@
                 }
                 onlineState.roomRef.child('players').off();
                 onlineState.roomRef.child('resetId').off();
+                onlineState.roomRef.child('clockState').off();
                 onlineState.roomRef.off();
                 onlineState.roomRef = null;
             }
@@ -1001,6 +1049,7 @@
             onlineState.opponentConnected = false;
             onlineState.appliedMoveCount = 0;
             onlineState.lastResetId = null;
+            onlineState.initialSyncDone = false;
         }
 
         async function createOnlineRoom() {
@@ -1016,10 +1065,12 @@
             onlineState.roomId = roomId;
             onlineState.role = 'host';
             onlineState.connected = true;
+            onlineState.initialSyncDone = true;
             config.playerSide = chosenHostColor;
 
             const roomRef = fbDb.ref(`rooms/${roomId}`);
             onlineState.roomRef = roomRef;
+            const baseMs = Math.max(1, config.clockMinutes) * 60 * 1000;
 
             try {
                 await roomRef.set({
@@ -1030,6 +1081,11 @@
                         enabled: config.clockEnabled,
                         minutes: config.clockMinutes,
                         increment: config.clockIncrement
+                    },
+                    clockState: {
+                        wMs: baseMs,
+                        bMs: baseMs,
+                        updatedAt: firebase.database.ServerValue.TIMESTAMP
                     },
                     players: {
                         host: { id: onlineState.playerId, online: true }
@@ -1086,26 +1142,28 @@
                 const roomData = snap.val() || {};
                 const players = roomData.players || {};
 
-                if (players.host && players.host.id === onlineState.playerId) {
-                    setLobbyStatus('You are already the host of this room.', true);
-                    return;
-                }
+                // Allow host reconnect if they refreshed with the same anonymous UID
+                const isReconnectingHost = players.host && players.host.id === onlineState.playerId;
 
-                if (players.guest && players.guest.id && players.guest.id !== onlineState.playerId) {
-                    setLobbyStatus(`Room "${roomId}" is already full.`, true);
-                    return;
-                }
-
-                const txResult = await roomRef.child('players/guest').transaction((currentGuest) => {
-                    if (currentGuest === null || currentGuest.id === onlineState.playerId) {
-                        return { id: onlineState.playerId, online: true };
+                if (!isReconnectingHost) {
+                    if (players.guest && players.guest.id && players.guest.id !== onlineState.playerId) {
+                        setLobbyStatus(`Room "${roomId}" is already full.`, true);
+                        return;
                     }
-                    return; // Abort transaction if another player claimed the seat
-                });
 
-                if (!txResult.committed) {
-                    setLobbyStatus(`Room "${roomId}" is already full.`, true);
-                    return;
+                    const txResult = await roomRef.child('players/guest').transaction((currentGuest) => {
+                        if (currentGuest === null || currentGuest.id === onlineState.playerId) {
+                            return { id: onlineState.playerId, online: true };
+                        }
+                        return;
+                    });
+
+                    if (!txResult.committed) {
+                        setLobbyStatus(`Room "${roomId}" is already full.`, true);
+                        return;
+                    }
+                } else {
+                    await roomRef.child('players/host/online').set(true);
                 }
 
                 // Sync host's clock configuration if defined in room
@@ -1119,19 +1177,49 @@
                     applyClockPreset(config.clockMinutes, config.clockIncrement);
                 }
 
-                // Assign guest the opposite side of the host's chosen color
                 const hostColor = roomData.hostColor === 'b' ? 'b' : 'w';
-                const guestColor = hostColor === 'w' ? 'b' : 'w';
-                setPlayerSide(guestColor);
+                const assignedColor = isReconnectingHost ? hostColor : (hostColor === 'w' ? 'b' : 'w');
+                setPlayerSide(assignedColor);
 
                 onlineState.roomId = roomId;
-                onlineState.role = 'guest';
+                onlineState.role = isReconnectingHost ? 'host' : 'guest';
                 onlineState.connected = true;
                 onlineState.roomRef = roomRef;
+                onlineState.initialSyncDone = false;
 
-                roomRef.child('players/guest/online').onDisconnect().set(false);
+                roomRef.child(`players/${onlineState.role}/online`).onDisconnect().set(false);
 
+                // Pre-load existing moves synchronously on join/reconnect without animation/audio flood
                 startOnlineMatchUI();
+                if (roomData.moves) {
+                    const existingMoves = Object.values(roomData.moves).sort((a, b) => (a.ply || 0) - (b.ply || 0));
+                    existingMoves.forEach(payload => {
+                        if (payload && payload.move) {
+                            recordClockSnapshot();
+                            game.move(payload.move);
+                        }
+                    });
+                    replayIndex = game.history().length;
+                }
+
+                // Hydrate authoritative clock timestamps if present
+                if (roomData.clockState && config.clockEnabled) {
+                    clockState.wMs = typeof roomData.clockState.wMs === 'number' ? roomData.clockState.wMs : clockState.wMs;
+                    clockState.bMs = typeof roomData.clockState.bMs === 'number' ? roomData.clockState.bMs : clockState.bMs;
+                    if (roomData.clockState.updatedAt && game.history().length > 0 && !isMatchFinished()) {
+                        const elapsed = Math.max(0, Date.now() - roomData.clockState.updatedAt);
+                        if (game.turn() === 'w') clockState.wMs = Math.max(0, clockState.wMs - elapsed);
+                        else clockState.bMs = Math.max(0, clockState.bMs - elapsed);
+                    }
+                }
+
+                onlineState.initialSyncDone = true;
+                renderBoard();
+                updateUI();
+                if (isMatchFinished()) {
+                    handleGameOver();
+                }
+
                 attachRoomListeners(roomRef);
             } catch (err) {
                 setLobbyStatus('Failed to join room. Check connection or DB rules.', true);
@@ -1205,7 +1293,7 @@
                 onlineState.lastResetId = newResetId;
             });
 
-            // 3. Watch ordered move stream (ordered by ply for deterministic reconnect sync)
+            // 3. Watch ordered move stream & sync authoritative clocks
             const movesRef = roomRef.child('moves');
             onlineState.movesRef = movesRef;
             movesRef.orderByChild('ply').on('child_added', async (snap) => {
@@ -1221,12 +1309,22 @@
                     return;
                 }
 
+                // Synchronize clock milliseconds from opponent's authoritative snapshot
+                if (config.clockEnabled && typeof payload.wMs === 'number' && typeof payload.bMs === 'number') {
+                    clockState.wMs = payload.wMs;
+                    clockState.bMs = payload.bMs;
+                    clockState.lastTickTime = performance.now();
+                    renderChessClocks();
+                }
+
                 await executeMove(payload.move, true);
             });
         }
 
         function startOnlineMatchUI() {
+            matchGeneration++;
             stopReplayAutoPlay();
+            clearDragState();
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
@@ -1252,6 +1350,148 @@
                 startChessClock();
             }
         }
+
+        // --- POINTER DRAG-AND-DROP ENGINE ---
+        function clearDragState() {
+            if (dragState.ghostEl) {
+                dragState.ghostEl.remove();
+                dragState.ghostEl = null;
+            }
+            if (dragState.originPieceEl) {
+                dragState.originPieceEl.style.opacity = '';
+                dragState.originPieceEl = null;
+            }
+            if (dragState.hoveredSquareEl) {
+                dragState.hoveredSquareEl.classList.remove('drag-target-hover');
+                dragState.hoveredSquareEl = null;
+            }
+            dragState.active = false;
+            dragState.pointerId = null;
+            dragState.fromSquare = null;
+            dragState.hasMoved = false;
+        }
+
+        function handleSquarePointerDown(e, square) {
+            if (e.button !== undefined && e.button !== 0) return;
+            if (isReplayMode || isAiThinking || isAnimatingMove || isMatchFinished()) return;
+            if (config.mode === 'online' && !onlineState.opponentConnected) return;
+            if ((config.mode === 'ai' || config.mode === 'online') && game.turn() !== config.playerSide) return;
+
+            const piece = game.get(square);
+            if (!piece || piece.color !== game.turn()) return;
+
+            clearDragState();
+
+            // Select square immediately so legal move hints appear
+            selectedSquare = square;
+            possibleMoves = game.moves({ square: square, verbose: true });
+            renderBoard();
+
+            const boardEl = document.getElementById('chess-board');
+            const sqEl = boardEl ? boardEl.querySelector(`[data-square="${square}"]`) : null;
+            const pieceEl = sqEl ? sqEl.querySelector('.piece') : null;
+
+            dragState.active = true;
+            dragState.pointerId = e.pointerId;
+            dragState.fromSquare = square;
+            dragState.startX = e.clientX;
+            dragState.startY = e.clientY;
+            dragState.hasMoved = false;
+            dragState.originPieceEl = pieceEl;
+        }
+
+        document.addEventListener('pointermove', (e) => {
+            if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+
+            if (!dragState.hasMoved) {
+                if (Math.hypot(dx, dy) < 6) return;
+                dragState.hasMoved = true;
+
+                const boardEl = document.getElementById('chess-board');
+                const sqSize = boardEl ? (boardEl.getBoundingClientRect().width / 8) * 0.88 : 54;
+                const piece = game.get(dragState.fromSquare);
+
+                if (piece) {
+                    const ghost = document.createElement('div');
+                    ghost.id = 'drag-ghost';
+                    ghost.style.width = `${sqSize}px`;
+                    ghost.style.height = `${sqSize}px`;
+                    ghost.style.backgroundImage = `url('${pieceSvgs[piece.color][piece.type]}')`;
+                    ghost.style.left = `${e.clientX}px`;
+                    ghost.style.top = `${e.clientY}px`;
+                    document.body.appendChild(ghost);
+                    dragState.ghostEl = ghost;
+                }
+
+                if (dragState.originPieceEl) {
+                    dragState.originPieceEl.style.opacity = '0.28';
+                }
+            }
+
+            if (dragState.ghostEl) {
+                dragState.ghostEl.style.left = `${e.clientX}px`;
+                dragState.ghostEl.style.top = `${e.clientY}px`;
+            }
+
+            // Highlight destination square under pointer
+            const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+            const targetSqEl = elUnder ? elUnder.closest('.board-square') : null;
+
+            if (dragState.hoveredSquareEl && dragState.hoveredSquareEl !== targetSqEl) {
+                dragState.hoveredSquareEl.classList.remove('drag-target-hover');
+                dragState.hoveredSquareEl = null;
+            }
+            if (targetSqEl && targetSqEl.dataset.square !== dragState.fromSquare) {
+                targetSqEl.classList.add('drag-target-hover');
+                dragState.hoveredSquareEl = targetSqEl;
+            }
+        });
+
+        document.addEventListener('pointerup', (e) => {
+            if (!dragState.active || e.pointerId !== dragState.pointerId) return;
+
+            const wasDragging = dragState.hasMoved;
+            const fromSq = dragState.fromSquare;
+            clearDragState();
+
+            if (!wasDragging) {
+                // Handled by normal click flow
+                return;
+            }
+
+            const elUnder = document.elementFromPoint(e.clientX, e.clientY);
+            const targetSqEl = elUnder ? elUnder.closest('.board-square') : null;
+            const toSq = targetSqEl ? targetSqEl.dataset.square : null;
+
+            if (!toSq || toSq === fromSq) {
+                renderBoard();
+                return;
+            }
+
+            const moveCandidate = possibleMoves.find(m => m.to === toSq);
+            if (moveCandidate) {
+                if (moveCandidate.flags.includes('p') || (moveCandidate.piece === 'p' && (toSq[1] === '8' || toSq[1] === '1'))) {
+                    pendingPromotion = { from: fromSq, to: toSq };
+                    showPromotionModal(game.turn());
+                    return;
+                }
+                selectedSquare = null;
+                possibleMoves = [];
+                executeMove({ from: fromSq, to: toSq }, false, true);
+            } else {
+                renderBoard();
+            }
+        });
+
+        document.addEventListener('pointercancel', () => {
+            if (dragState.active) {
+                clearDragState();
+                renderBoard();
+            }
+        });
 
         // --- SMOOTH PIECE GLIDE ANIMATION ENGINE ---
         function clearAnimationLayer() {
@@ -1668,7 +1908,16 @@
             });
         }
 
-        // Piece Vector Graphics
+        // Piece Vector Graphics & Accessibility Names
+        const pieceNames = {
+            p: 'Pawn',
+            r: 'Rook',
+            n: 'Knight',
+            b: 'Bishop',
+            q: 'Queen',
+            k: 'King'
+        };
+
         const pieceSvgs = {
             'w': {
                 'p': 'https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg',
@@ -1719,7 +1968,7 @@
             [ -47,  60,  37,  65,  84, 129,  73,   44],
             [  -9,  17,  19,  53,  37,  69,  18,   22],
             [ -13,   4,  16,  13,  28,  19,  21,   -8],
-            [ -23,  -9,  12,  10,  19,  17,  25,  -16],
+            [ -23,  -9,  12,  10,  19,  17,  25,   -16],
             [ -29, -53, -12,  -3,  -1,  18, -14,  -19],
             [-105, -21, -58, -33, -17, -28, -19,  -23]
         ];
@@ -2043,9 +2292,11 @@
         }
 
         function startGame() {
+            matchGeneration++;
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopBackgroundPonder();
             stopReplayAutoPlay();
+            clearDragState();
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
@@ -2078,10 +2329,12 @@
         }
 
         function returnToSettings() {
+            matchGeneration++;
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopBackgroundPonder();
             stopReplayAutoPlay();
             stopChessClock();
+            clearDragState();
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
@@ -2338,16 +2591,25 @@
                     const isDark = (r + c) % 2 === 0;
                     squareDiv.className = `board-square ${isDark ? 'dark-square' : 'light-square'}`;
                     squareDiv.dataset.square = squareName;
+                    squareDiv.setAttribute('role', 'gridcell');
+                    squareDiv.setAttribute('tabindex', '0');
+
+                    const pieceDesc = piece
+                        ? `${piece.color === 'w' ? 'White' : 'Black'} ${pieceNames[piece.type]}`
+                        : 'empty';
+                    squareDiv.setAttribute('aria-label', `${squareName}, ${pieceDesc}`);
 
                     if ((flipped ? r === 7 : r === 0)) {
                         const fileLabel = document.createElement('span');
                         fileLabel.className = 'absolute bottom-0.5 right-1 text-[9px] sm:text-[10px] font-bold opacity-75 pointer-events-none';
+                        fileLabel.setAttribute('aria-hidden', 'true');
                         fileLabel.innerText = String.fromCharCode(97 + c);
                         squareDiv.appendChild(fileLabel);
                     }
                     if ((flipped ? c === 7 : c === 0)) {
                         const rankLabel = document.createElement('span');
                         rankLabel.className = 'absolute top-0.5 left-1 text-[9px] sm:text-[10px] font-bold opacity-75 pointer-events-none';
+                        rankLabel.setAttribute('aria-hidden', 'true');
                         rankLabel.innerText = r + 1;
                         squareDiv.appendChild(rankLabel);
                     }
@@ -2382,7 +2644,14 @@
                         squareDiv.appendChild(pieceDiv);
                     }
 
+                    squareDiv.onpointerdown = (e) => handleSquarePointerDown(e, squareName);
                     squareDiv.onclick = () => handleSquareClick(squareName);
+                    squareDiv.onkeydown = (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSquareClick(squareName);
+                        }
+                    };
                     boardContainer.appendChild(squareDiv);
                 });
             });
@@ -2408,7 +2677,7 @@
                     const fromSq = selectedSquare;
                     selectedSquare = null;
                     possibleMoves = [];
-                    executeMove({ from: fromSq, to: square }, false);
+                    executeMove({ from: fromSq, to: square }, false, false);
                     return;
                 }
             }
@@ -2424,62 +2693,87 @@
             renderBoard();
         }
 
-        async function executeMove(moveObj, isRemote = false) {
-            if (isMatchFinished()) return;
+        async function executeMove(moveObj, isRemote = false, skipGlideAnimation = false) {
+            if (!game || isMatchFinished()) return;
+
+            recordClockSnapshot();
             const moveResult = game.move(moveObj);
-            if (moveResult) {
-                replayIndex = game.history().length;
-                applyClockIncrement(moveResult.color);
+            if (!moveResult) {
+                clockState.historyStack.pop();
+                return;
+            }
 
-                // Push local move to Firebase Realtime DB in Online Mode
-                if (config.mode === 'online' && !isRemote && onlineState.movesRef) {
-                    const movePayload = {
-                        from: moveResult.from,
-                        to: moveResult.to
-                    };
-                    if (moveResult.promotion) {
-                        movePayload.promotion = moveResult.promotion;
-                    }
-                    onlineState.movesRef.child(String(replayIndex)).set({
-                        sender: onlineState.playerId,
-                        ply: replayIndex,
-                        timestamp: firebase.database.ServerValue.TIMESTAMP,
-                        move: movePayload
-                    }).catch((err) => console.error('Failed to write online move:', err));
+            replayIndex = game.history().length;
+            applyClockIncrement(moveResult.color);
+
+            // Push local move + authoritative clock snapshot to Firebase Realtime DB
+            if (config.mode === 'online' && !isRemote && onlineState.movesRef) {
+                const movePayload = {
+                    from: moveResult.from,
+                    to: moveResult.to
+                };
+                if (moveResult.promotion) {
+                    movePayload.promotion = moveResult.promotion;
                 }
+                onlineState.movesRef.child(String(replayIndex)).set({
+                    sender: onlineState.playerId,
+                    ply: replayIndex,
+                    wMs: Math.round(clockState.wMs),
+                    bMs: Math.round(clockState.bMs),
+                    timestamp: firebase.database.ServerValue.TIMESTAMP,
+                    move: movePayload
+                }).catch((err) => console.error('Failed to write online move:', err));
 
-                if (moveResult.captured) {
-                    audio.playCapture();
-                } else {
-                    audio.playMove();
+                if (onlineState.roomRef && config.clockEnabled) {
+                    onlineState.roomRef.child('clockState').set({
+                        wMs: Math.round(clockState.wMs),
+                        bMs: Math.round(clockState.bMs),
+                        updatedAt: firebase.database.ServerValue.TIMESTAMP
+                    }).catch(() => {});
                 }
+            }
 
-                if (game.in_check()) {
-                    audio.playCheck();
-                }
+            if (moveResult.captured) {
+                audio.playCapture();
+            } else {
+                audio.playMove();
+            }
 
-                renderBoard();
-                updateUI();
+            if (game.in_check()) {
+                audio.playCheck();
+            }
+
+            renderBoard();
+            updateUI();
+
+            if (!skipGlideAnimation) {
                 await animateMoveTransition(moveResult, { reverse: false, durationMs: 220 });
+            }
 
-                if (isMatchFinished()) {
-                    handleGameOver();
-                    return;
-                }
+            if (isMatchFinished()) {
+                handleGameOver();
+                return;
+            }
 
-                if (config.mode === 'ai' && game.turn() !== config.playerSide) {
-                    triggerAIMove();
-                }
+            if (config.mode === 'ai' && game.turn() !== config.playerSide) {
+                triggerAIMove();
             }
         }
 
         function triggerAIMove() {
+            const gen = matchGeneration;
             isAiThinking = true;
             updateUI();
             aiMoveTimeout = setTimeout(async () => {
-                await makeAIMove();
-                isAiThinking = false;
-                updateUI();
+                if (gen !== matchGeneration || isMatchFinished()) {
+                    isAiThinking = false;
+                    return;
+                }
+                await makeAIMove(gen);
+                if (gen === matchGeneration) {
+                    isAiThinking = false;
+                    updateUI();
+                }
             }, 60);
         }
 
@@ -2492,6 +2786,7 @@
             pieces.forEach(p => {
                 const btn = document.createElement('button');
                 btn.className = 'w-14 h-14 sm:w-16 sm:h-16 bg-slate-700 hover:bg-slate-600 active:scale-95 rounded-xl flex items-center justify-center p-2 transition-all';
+                btn.setAttribute('aria-label', `Promote to ${pieceNames[p]}`);
                 btn.onclick = () => {
                     modal.classList.add('hidden');
                     if (pendingPromotion) {
@@ -2499,11 +2794,12 @@
                         pendingPromotion = null;
                         selectedSquare = null;
                         possibleMoves = [];
-                        executeMove(promoMove, false);
+                        executeMove(promoMove, false, false);
                     }
                 };
                 const img = document.createElement('img');
                 img.src = pieceSvgs[color][p];
+                img.alt = pieceNames[p];
                 img.className = 'w-full h-full object-contain';
                 btn.appendChild(img);
                 choices.appendChild(btn);
@@ -2683,8 +2979,8 @@
         }
 
         // --- MASTER AI MOVE ORCHESTRATOR ---
-        async function makeAIMove() {
-            if (isMatchFinished()) return;
+        async function makeAIMove(gen) {
+            if (gen !== matchGeneration || isMatchFinished()) return;
 
             const aiColor = game.turn();
             const fen = game.fen();
@@ -2692,72 +2988,60 @@
 
             // Tier 1: Perfect 7-Piece Syzygy Endgame Tablebase
             const tbUci = await queryOnlineTablebaseMove(fen);
+            if (gen !== matchGeneration || isMatchFinished()) return;
             if (tbUci) {
-                if (isMatchFinished()) return;
-                const tbMove = game.move(uciToMoveObj(tbUci));
-                if (tbMove) {
-                    lastAiSourceNote = 'Syzygy Tablebase';
-                    await finalizeAIMove(tbMove);
-                    return;
-                }
+                lastAiSourceNote = 'Syzygy Tablebase';
+                if (await finalizeAIMove(uciToMoveObj(tbUci), null, gen)) return;
             }
 
             // Tier 2: Opening Book
             if (game.history().length <= 16) {
                 const openingUci = await queryOnlineOpeningMove(fen, aiColor);
+                if (gen !== matchGeneration || isMatchFinished()) return;
                 if (openingUci) {
-                    if (isMatchFinished()) return;
-                    const opMove = game.move(uciToMoveObj(openingUci));
-                    if (opMove) {
-                        lastAiSourceNote = 'Master Book';
-                        await finalizeAIMove(opMove);
-                        return;
-                    }
+                    lastAiSourceNote = 'Master Book';
+                    if (await finalizeAIMove(uciToMoveObj(openingUci), null, gen)) return;
                 }
             }
 
             // Tier 3: Lichess Cloud Eval
             const cloudEval = await queryLichessCloudEval(fen);
+            if (gen !== matchGeneration || isMatchFinished()) return;
             if (cloudEval) {
-                if (isMatchFinished()) return;
-                const ceMove = game.move(uciToMoveObj(cloudEval.uci));
-                if (ceMove) {
-                    lastAiSourceNote = cloudEval.label;
-                    await finalizeAIMove(ceMove, cloudEval.ponderUci);
-                    return;
-                }
+                lastAiSourceNote = cloudEval.label;
+                if (await finalizeAIMove(uciToMoveObj(cloudEval.uci), cloudEval.ponderUci, gen)) return;
             }
 
             // Tier 4: Stockfish 19 Cloud Engine
             const sf19Cloud = await queryStockfish19Cloud(fen);
+            if (gen !== matchGeneration || isMatchFinished()) return;
             if (sf19Cloud) {
-                if (isMatchFinished()) return;
-                const sf19Move = game.move(uciToMoveObj(sf19Cloud.uci));
-                if (sf19Move) {
-                    lastAiSourceNote = sf19Cloud.label;
-                    await finalizeAIMove(sf19Move, sf19Cloud.ponderUci);
-                    return;
-                }
+                lastAiSourceNote = sf19Cloud.label;
+                if (await finalizeAIMove(uciToMoveObj(sf19Cloud.uci), sf19Cloud.ponderUci, gen)) return;
             }
 
             // Tier 5: Local In-Browser Stockfish 19 WASM Web Worker
             const localSf = await queryLocalStockfishWorker(fen, config.aiDifficulty);
+            if (gen !== matchGeneration || isMatchFinished()) return;
             if (localSf && localSf.uci) {
-                if (isMatchFinished()) return;
-                const sfLocalMove = game.move(uciToMoveObj(localSf.uci));
-                if (sfLocalMove) {
-                    lastAiSourceNote = `${sfEngineName} ${localSf.info || ''}`.trim();
-                    await finalizeAIMove(sfLocalMove, localSf.ponderUci);
-                    return;
-                }
+                lastAiSourceNote = `${sfEngineName} ${localSf.info || ''}`.trim();
+                if (await finalizeAIMove(uciToMoveObj(localSf.uci), localSf.ponderUci, gen)) return;
             }
 
             // Tier 6: Built-In Tapered PeSTO Alpha-Beta Engine
-            await runBuiltInSearchEngine(aiColor);
+            await runBuiltInSearchEngine(aiColor, gen);
         }
 
-        async function finalizeAIMove(moveResult, predictedPonderUci = null) {
-            if (isMatchFinished()) return;
+        async function finalizeAIMove(moveObj, predictedPonderUci = null, gen = matchGeneration) {
+            if (gen !== matchGeneration || isMatchFinished() || !moveObj) return false;
+
+            recordClockSnapshot();
+            const moveResult = game.move(moveObj);
+            if (!moveResult) {
+                clockState.historyStack.pop();
+                return false;
+            }
+
             replayIndex = game.history().length;
             applyClockIncrement(moveResult.color);
             if (moveResult.captured) audio.playCapture();
@@ -2766,16 +3050,19 @@
             renderBoard();
             updateUI();
             await animateMoveTransition(moveResult, { reverse: false, durationMs: 240 });
+
+            if (gen !== matchGeneration) return true;
             if (isMatchFinished()) {
                 handleGameOver();
             } else {
                 startBackgroundPonder(predictedPonderUci);
             }
+            return true;
         }
 
         // --- TIER 6: BUILT-IN FALLBACK ENGINE ---
-        async function runBuiltInSearchEngine(aiColor) {
-            if (isMatchFinished()) return;
+        async function runBuiltInSearchEngine(aiColor, gen = matchGeneration) {
+            if (gen !== matchGeneration || isMatchFinished()) return;
             const legalMoves = game.moves({ verbose: true });
             if (legalMoves.length === 0) return;
 
@@ -2785,7 +3072,7 @@
                     ? orderedEasy[Math.floor(Math.random() * Math.min(3, orderedEasy.length))]
                     : orderedEasy[Math.floor(Math.random() * orderedEasy.length)];
                 lastAiSourceNote = 'Fallback Engine';
-                await executeMove(chosenEasy);
+                await executeMove(chosenEasy, false, false);
                 return;
             }
 
@@ -2805,6 +3092,7 @@
             let completedDepth = 1;
 
             for (let depth = 1; depth <= maxDepth; depth++) {
+                if (gen !== matchGeneration || isMatchFinished()) return;
                 if (depth > 1 && performance.now() > searchDeadline) break;
 
                 const rootMoves = orderMoves(game.moves({ verbose: true }), 0, bestMoveOverall);
@@ -2847,8 +3135,9 @@
                 if (bestScoreOverall > 90000) break;
             }
 
+            if (gen !== matchGeneration || isMatchFinished()) return;
             lastAiSourceNote = `PeSTO D${completedDepth} (${(searchNodes / 1000).toFixed(1)}k)`;
-            await executeMove(bestMoveOverall);
+            await executeMove(bestMoveOverall, false, false);
         }
 
         function isSameMove(a, b) {
@@ -3311,6 +3600,7 @@
             topCapturedList.forEach(piece => {
                 const img = document.createElement('img');
                 img.src = pieceSvgs[enemyOfTop][piece];
+                img.alt = pieceNames[piece];
                 img.className = 'w-4 h-4 sm:w-5 sm:h-5 object-contain inline-block';
                 capturedByTop.appendChild(img);
             });
@@ -3318,6 +3608,7 @@
             bottomCapturedList.forEach(piece => {
                 const img = document.createElement('img');
                 img.src = pieceSvgs[enemyOfBottom][piece];
+                img.alt = pieceNames[piece];
                 img.className = 'w-4 h-4 sm:w-5 sm:h-5 object-contain inline-block';
                 capturedByBottom.appendChild(img);
             });
@@ -3328,16 +3619,28 @@
             if (isReplayMode || isMatchFinished()) return;
             if (isAiThinking || isAnimatingMove || game.history().length === 0) return;
             stopBackgroundPonder();
+            clearDragState();
 
             let lastUndone = null;
+            let restoredClock = null;
+
             if (config.mode === 'ai') {
                 if (config.playerSide === 'b' && game.history().length < 2) return;
                 lastUndone = game.undo();
+                restoredClock = clockState.historyStack.pop();
                 if (game.turn() !== config.playerSide && game.history().length > 0) {
                     lastUndone = game.undo();
+                    restoredClock = clockState.historyStack.pop() || restoredClock;
                 }
             } else {
                 lastUndone = game.undo();
+                restoredClock = clockState.historyStack.pop();
+            }
+
+            if (restoredClock && config.clockEnabled) {
+                clockState.wMs = restoredClock.wMs;
+                clockState.bMs = restoredClock.bMs;
+                clockState.lastTickTime = performance.now();
             }
 
             replayIndex = game.history().length;
@@ -3352,9 +3655,11 @@
         }
 
         function applyLocalReset() {
+            matchGeneration++;
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             stopBackgroundPonder();
             stopReplayAutoPlay();
+            clearDragState();
             clearAnimationLayer();
             isAiThinking = false;
             isReplayMode = false;
@@ -3383,18 +3688,26 @@
         function restartGame() {
             if (config.mode === 'online' && onlineState.roomRef) {
                 const newResetId = 'rst_' + Date.now();
+                const baseMs = Math.max(1, config.clockMinutes) * 60 * 1000;
                 onlineState.lastResetId = newResetId;
                 onlineState.roomRef.update({
                     moves: null,
-                    resetId: newResetId
+                    resetId: newResetId,
+                    clockState: {
+                        wMs: baseMs,
+                        bMs: baseMs,
+                        updatedAt: firebase.database.ServerValue.TIMESTAMP
+                    }
                 }).catch(() => {});
             }
             applyLocalReset();
         }
 
         function handleGameOver() {
+            matchGeneration++;
             stopBackgroundPonder();
             stopChessClock();
+            clearDragState();
             if (aiMoveTimeout) clearTimeout(aiMoveTimeout);
             isAiThinking = false;
 
@@ -3433,6 +3746,7 @@
                 e.preventDefault();
                 replayStepForward();
             } else if (e.key === 'Escape') {
+                clearDragState();
                 selectedSquare = null;
                 possibleMoves = [];
                 document.getElementById('promotion-modal').classList.add('hidden');
@@ -3459,4 +3773,4 @@
         };
     </script>
 </body>
-    </html>
+</html>
