@@ -76,16 +76,16 @@
 
         /* Exact Mobile & Desktop Board Fit Without Scrolling */
         .board-wrapper {
-            width: min(92vw, calc(100dvh - 168px - var(--sat) - var(--sab)), 540px);
+            width: min(100%, calc(100dvh - 126px - var(--sat) - var(--sab)), 560px);
             max-width: 100%;
         }
 
         .board-wrapper.has-replay-bar {
-            width: min(92vw, calc(100dvh - 216px - var(--sat) - var(--sab)), 520px);
+            width: min(100%, calc(100dvh - 178px - var(--sat) - var(--sab)), 540px);
         }
 
         .board-wrapper.has-game-over-banner {
-            width: min(88vw, calc(100dvh - 282px - var(--sat) - var(--sab)), 470px);
+            width: min(100%, calc(100dvh - 246px - var(--sat) - var(--sab)), 490px);
         }
 
         @media (orientation: landscape) and (max-height: 540px) {
@@ -520,7 +520,7 @@
             </div>
         </header>
 
-        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-2 py-1 sm:p-4 gap-2 lg:gap-8 relative overflow-hidden">
+        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-1 py-1 sm:p-4 gap-2 lg:gap-8 relative overflow-hidden">
             
             <div id="board-wrapper-box" class="board-wrapper flex flex-col items-center justify-center">
                 <!-- TOP PLAYER BAR (Name + Captured Pieces + Chess Clock) -->
@@ -534,7 +534,7 @@
                     </div>
                 </div>
 
-                <div class="relative w-full aspect-square rounded-xl overflow-hidden shadow-2xl border-2 sm:border-4 border-slate-800/90">
+                <div class="relative w-full aspect-square rounded-lg sm:rounded-xl overflow-hidden shadow-2xl border sm:border-4 border-slate-800/90">
                     <div id="chess-board" role="grid" aria-label="Chessboard" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
                     <!-- Dedicated GPU Animation Layer -->
                     <div id="animation-layer"></div>
@@ -4751,7 +4751,68 @@
             }
         });
 
+        // --- SCREEN WAKE LOCK (PREVENT PHONE SLEEPING WHILE APP IS OPEN) ---
+        let screenWakeLock = null;
+        let wakeLockRequestInFlight = false;
+
+        async function requestScreenWakeLock() {
+            if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return false;
+            if (document.visibilityState !== 'visible') return false;
+            if (screenWakeLock && !screenWakeLock.released) return true;
+            if (wakeLockRequestInFlight) return false;
+
+            wakeLockRequestInFlight = true;
+            try {
+                const sentinel = await navigator.wakeLock.request('screen');
+                screenWakeLock = sentinel;
+                sentinel.addEventListener('release', () => {
+                    if (screenWakeLock === sentinel) {
+                        screenWakeLock = null;
+                    }
+                });
+                return true;
+            } catch (_) {
+                return false;
+            } finally {
+                wakeLockRequestInFlight = false;
+            }
+        }
+
+        function initScreenWakeLock() {
+            if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+
+            requestScreenWakeLock();
+
+            const ensureWakeLockOnGesture = () => {
+                if (document.visibilityState === 'visible' && (!screenWakeLock || screenWakeLock.released)) {
+                    requestScreenWakeLock();
+                }
+            };
+
+            document.addEventListener('pointerdown', ensureWakeLockOnGesture, { passive: true });
+            document.addEventListener('keydown', ensureWakeLockOnGesture, { passive: true });
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') {
+                    requestScreenWakeLock();
+                }
+            });
+
+            window.addEventListener('focus', () => {
+                if (document.visibilityState === 'visible') {
+                    requestScreenWakeLock();
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                if (document.visibilityState === 'visible') {
+                    requestScreenWakeLock();
+                }
+            });
+        }
+
         window.onload = function() {
+            initScreenWakeLock();
             setBoardTheme('wood');
             initStockfishWorker();
             updateClockSummaryLabel();
@@ -4770,4 +4831,4 @@
         };
     </script>
 </body>
-</html>
+    </html>
