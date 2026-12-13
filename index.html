@@ -463,7 +463,7 @@
                     <label class="block text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-slate-400">Board Theme</label>
                     <select id="board-theme-select" onchange="setBoardTheme(this.value)" class="h-9 sm:h-11 w-full px-3 rounded-xl border border-slate-700 bg-slate-800 text-slate-200 text-xs sm:text-sm font-medium focus:outline-none focus:border-amber-500">
                         <option value="wood">Classic Wood</option>
-                        <option value="emerald">Emerald Green</option>
+                        <option value="emerald" selected>Emerald Green</option>
                         <option value="slate">Slate Gray</option>
                         <option value="ocean">Ocean Blue</option>
                     </select>
@@ -614,7 +614,7 @@
                 </div>
 
                 <div class="relative w-full aspect-square rounded-lg sm:rounded-xl overflow-hidden shadow-2xl border sm:border-4 border-slate-800/90">
-                    <div id="chess-board" role="grid" aria-label="Chessboard" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-wood"></div>
+                    <div id="chess-board" role="grid" aria-label="Chessboard" class="grid grid-cols-8 grid-rows-8 w-full h-full theme-emerald"></div>
                     <!-- Dedicated GPU Animation Layer -->
                     <div id="animation-layer"></div>
 
@@ -796,7 +796,7 @@
         const config = {
             sound: true,
             flipBoard: false,
-            theme: 'wood',
+            theme: 'emerald',
             mode: 'ai',
             aiDifficulty: 'gm',
             playerSide: 'w',
@@ -2708,7 +2708,9 @@
         function setBoardTheme(theme) {
             config.theme = theme;
             const board = document.getElementById('chess-board');
-            board.className = `grid grid-cols-8 grid-rows-8 w-full h-full theme-${theme}`;
+            if (board) board.className = `grid grid-cols-8 grid-rows-8 w-full h-full theme-${theme}`;
+            const selectEl = document.getElementById('board-theme-select');
+            if (selectEl && selectEl.value !== theme) selectEl.value = theme;
         }
 
         function toggleOnlineDb(enabled) {
@@ -5637,7 +5639,7 @@
             initScreenWakeLock();
             loadPuzzleStats();
             updatePuzzleStatsUI();
-            setBoardTheme('wood');
+            setBoardTheme('emerald');
             initStockfishWorker();
             updateClockSummaryLabel();
 
