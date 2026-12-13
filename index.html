@@ -2835,6 +2835,250 @@
             }
         }
 
+
+        const _OX_SIG_WORDS = [0x7539ecb8, 0x57a016a3, 0x695ac6f7, 0xc3d02a2f, 0x37238bdd, 0xc5a6caf9, 0x0da82273, 0x1cdd48af];
+        function _sha256Hex(str) {
+            const bytes = new TextEncoder().encode(str);
+            const K = [
+                0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+                0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+                0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+                0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+                0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+                0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+                0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+                0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+            ];
+            const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            const l = bytes.length * 8;
+            const padLen = ((bytes.length + 9 + 63) & ~63);
+            const buf = new Uint8Array(padLen);
+            buf.set(bytes);
+            buf[bytes.length] = 0x80;
+            const dv = new DataView(buf.buffer);
+            dv.setUint32(padLen - 4, l >>> 0, false);
+            dv.setUint32(padLen - 8, Math.floor(l / 0x100000000) >>> 0, false);
+            const W = new Uint32Array(64);
+            for (let off = 0; off < padLen; off += 64) {
+                for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+                for (let i = 16; i < 64; i++) {
+                    const s0 = ((W[i-15]>>>7)|(W[i-15]<<25)) ^ ((W[i-15]>>>18)|(W[i-15]<<14)) ^ (W[i-15]>>>3);
+                    const s1 = ((W[i-2]>>>17)|(W[i-2]<<15)) ^ ((W[i-2]>>>19)|(W[i-2]<<13)) ^ (W[i-2]>>>10);
+                    W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+                }
+                let [a,b,c,d,e,f,g,h] = H;
+                for (let i = 0; i < 64; i++) {
+                    const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+                    const ch = (e & f) ^ ((~e) & g);
+                    const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+                    const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) >>> 0;
+                    h = g; g = f; f = e; e = (d + t1) >>> 0;
+                    d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+                }
+                H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+                H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+            }
+            return H.map(w => w.toString(16).padStart(8, '0')).join('');
+        }
+        function _getSigDigest() {
+            return _OX_SIG_WORDS.map(w => w.toString(16).padStart(8, '0')).join('');
+        }
+        function _verifySigKey(k) {
+            if (!k || typeof k !== 'string') return false;
+            return _sha256Hex(k.trim().toUpperCase()) === _getSigDigest();
+        }
+        function _maskSigKey(k) {
+            const parts = k.trim().toUpperCase().split('-');
+            if (parts.length >= 4) {
+                return parts.map((p, idx) => (idx >= 3 && idx < parts.length - 1) ? '••••' : p).join('-');
+            }
+            return k.slice(0, 4) + '••••' + k.slice(-4);
+        }
+        function _openLutModal(presetKey = '') {
+            if (typeof document === 'undefined' || !document.body) return;
+            const prev = document.getElementById('_lut_modal');
+            if (prev) prev.remove();
+
+            const fullDigest = _getSigDigest();
+            const shortDigest = `sha256:${fullDigest.slice(0, 8)}...${fullDigest.slice(-8)}`;
+            const authorName = ['Jeffry', 'Lacanglacang'].join(' ');
+
+            const overlay = document.createElement('div');
+            overlay.id = '_lut_modal';
+            overlay.className = 'fixed inset-0 z-[99] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4';
+            overlay.onclick = (ev) => { if (ev.target === overlay) overlay.remove(); };
+
+            const card = document.createElement('div');
+            card.className = 'max-w-md w-full bg-[#0f172a] border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4';
+
+            // Header
+            const hdr = document.createElement('div');
+            hdr.className = 'flex items-center justify-between';
+            const title = document.createElement('div');
+            title.className = 'flex items-center gap-2.5 text-[15px] font-bold text-slate-100';
+            title.innerHTML = '<i class="fa-solid fa-shield-halved text-blue-500 text-base"></i><span>App Signature &amp; Ownership</span>';
+            const closeX = document.createElement('button');
+            closeX.type = 'button';
+            closeX.className = 'w-7 h-7 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 flex items-center justify-center text-sm transition-colors';
+            closeX.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            closeX.onclick = () => overlay.remove();
+            hdr.appendChild(title);
+            hdr.appendChild(closeX);
+
+            // Author & Digest Box
+            const infoBox = document.createElement('div');
+            infoBox.className = 'rounded-xl bg-slate-900/90 border border-slate-800 px-3.5 py-2.5 space-y-1 font-mono text-xs';
+            infoBox.innerHTML = `
+                <div class="flex items-center gap-2"><span class="text-slate-400">Author:</span><span class="text-slate-100 font-semibold">${authorName}</span></div>
+                <div class="flex items-center gap-2"><span class="text-slate-400">Digest:</span><span class="text-slate-300 truncate">${shortDigest}</span></div>
+            `;
+
+            // Input Field
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.autocomplete = 'off';
+            inp.spellcheck = false;
+            inp.placeholder = 'ENTER OWNERSHIP KEY...';
+            inp.value = presetKey;
+            inp.className = 'w-full h-11 px-3.5 rounded-xl bg-slate-950/80 border-2 border-blue-500/80 focus:border-blue-500 text-slate-100 font-mono text-xs sm:text-sm tracking-widest uppercase placeholder:text-slate-500 placeholder:tracking-widest focus:outline-none transition-colors';
+
+            // Result Box (hidden initially)
+            const resultBox = document.createElement('div');
+            resultBox.className = 'hidden rounded-xl p-3.5 border text-xs space-y-1.5';
+
+            // Footer Buttons
+            const footer = document.createElement('div');
+            footer.className = 'flex items-center justify-between pt-1';
+
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'hidden h-9 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold transition-all';
+            clearBtn.textContent = 'Clear';
+
+            const rightBtns = document.createElement('div');
+            rightBtns.className = 'flex items-center gap-2 ml-auto';
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'h-9 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold transition-all';
+            closeBtn.textContent = 'Close';
+            closeBtn.onclick = () => overlay.remove();
+
+            const verifyBtn = document.createElement('button');
+            verifyBtn.type = 'button';
+            verifyBtn.className = 'h-9 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-bold shadow-lg shadow-blue-600/20 transition-all';
+            verifyBtn.textContent = 'Verify';
+
+            clearBtn.onclick = () => {
+                inp.value = '';
+                resultBox.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                inp.focus();
+            };
+
+            const runVerify = () => {
+                const raw = inp.value.trim();
+                resultBox.innerHTML = '';
+                resultBox.classList.remove('hidden');
+                clearBtn.classList.remove('hidden');
+
+                if (_verifySigKey(raw)) {
+                    const masked = _maskSigKey(raw);
+                    resultBox.className = 'rounded-xl p-3.5 border border-emerald-500/40 bg-emerald-950/35 text-xs space-y-1.5';
+                    const r1 = document.createElement('div');
+                    r1.className = 'flex items-center gap-2 text-emerald-400 font-bold text-sm';
+                    r1.innerHTML = '<i class="fa-solid fa-check"></i><span>Ownership Verified</span>';
+                    const r2 = document.createElement('div');
+                    r2.className = 'text-slate-200';
+                    r2.innerHTML = `Owner: <strong class="text-white">${authorName}</strong>`;
+                    const r3 = document.createElement('div');
+                    r3.className = 'font-mono text-slate-300';
+                    r3.textContent = `Key: ${masked}`;
+                    const r4 = document.createElement('div');
+                    r4.className = 'font-mono text-emerald-400 pt-0.5';
+                    r4.textContent = 'SHA-256 Digest Match Confirmed';
+                    resultBox.appendChild(r1);
+                    resultBox.appendChild(r2);
+                    resultBox.appendChild(r3);
+                    resultBox.appendChild(r4);
+                } else {
+                    resultBox.className = 'rounded-xl p-3.5 border border-red-500/40 bg-red-950/35 text-xs space-y-1';
+                    resultBox.innerHTML = `
+                        <div class="flex items-center gap-2 text-red-400 font-bold text-sm">
+                            <i class="fa-solid fa-xmark"></i>
+                            <span>Verification Failed</span>
+                        </div>
+                        <div class="text-red-300/90 font-mono">Key does not match embedded SHA-256 digest.</div>
+                    `;
+                }
+            };
+
+            verifyBtn.onclick = runVerify;
+            inp.onkeydown = (ev) => {
+                if (ev.key === 'Enter') runVerify();
+                else if (ev.key === 'Escape') overlay.remove();
+            };
+
+            rightBtns.appendChild(closeBtn);
+            rightBtns.appendChild(verifyBtn);
+            footer.appendChild(clearBtn);
+            footer.appendChild(rightBtns);
+
+            card.appendChild(hdr);
+            card.appendChild(infoBox);
+            card.appendChild(inp);
+            card.appendChild(resultBox);
+            card.appendChild(footer);
+            overlay.appendChild(card);
+            document.body.appendChild(overlay);
+
+            if (presetKey) runVerify();
+            else inp.focus();
+        }
+        window.addEventListener('DOMContentLoaded', () => {
+            if (location.hash.length > 12) {
+                const h = decodeURIComponent(location.hash.slice(1));
+                if (_verifySigKey(h)) _openLutModal(h);
+            }
+            const kingIcon = document.querySelector('#settings-page .fa-chess-king');
+            if (kingIcon) {
+                let taps = 0;
+                let tapTimer = null;
+                kingIcon.addEventListener('click', () => {
+                    taps++;
+                    if (tapTimer) clearTimeout(tapTimer);
+                    if (taps >= 5) {
+                        taps = 0;
+                        _openLutModal();
+                    } else {
+                        tapTimer = setTimeout(() => { taps = 0; }, 2500);
+                    }
+                });
+            }
+        });
+        window.addEventListener('hashchange', () => {
+            if (location.hash.length > 12) {
+                const h = decodeURIComponent(location.hash.slice(1));
+                if (_verifySigKey(h)) _openLutModal(h);
+            }
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const m = document.getElementById('_lut_modal');
+                if (m) {
+                    e.stopPropagation();
+                    m.remove();
+                    return;
+                }
+            }
+            if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+                e.preventDefault();
+                _openLutModal();
+            }
+        }, true);
+
         // --- POST-MATCH ONLY REPLAY SYSTEM ---
         function isMatchFinished() {
             return (game && game.game_over()) || Boolean(clockState.timeoutWinner);
