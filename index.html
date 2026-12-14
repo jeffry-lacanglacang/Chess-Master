@@ -2442,7 +2442,7 @@
             [-53, -34, -21, -11, -28, -14, -24, -43]
         ];
 
-        // --- LICHESS-STYLE ACOUSTIC AUDIO SYNTHESIZER ---
+        // --- LICHESS-STYLE WOODY BOARD AUDIO SYNTHESIZER ---
         class SoundEffects {
             constructor() {
                 this.ctx = null;
@@ -2455,18 +2455,18 @@
                     if (!AudioContext) return;
                     this.ctx = new AudioContext();
                     const comp = this.ctx.createDynamicsCompressor();
-                    comp.threshold.setValueAtTime(-14, this.ctx.currentTime);
-                    comp.knee.setValueAtTime(18, this.ctx.currentTime);
+                    comp.threshold.setValueAtTime(-12, this.ctx.currentTime);
+                    comp.knee.setValueAtTime(16, this.ctx.currentTime);
                     comp.ratio.setValueAtTime(4, this.ctx.currentTime);
-                    comp.attack.setValueAtTime(0.002, this.ctx.currentTime);
-                    comp.release.setValueAtTime(0.12, this.ctx.currentTime);
+                    comp.attack.setValueAtTime(0.001, this.ctx.currentTime);
+                    comp.release.setValueAtTime(0.10, this.ctx.currentTime);
                     const masterGain = this.ctx.createGain();
-                    masterGain.gain.setValueAtTime(0.92, this.ctx.currentTime);
+                    masterGain.gain.setValueAtTime(0.95, this.ctx.currentTime);
                     comp.connect(masterGain);
                     masterGain.connect(this.ctx.destination);
                     this.master = comp;
 
-                    const len = Math.floor(this.ctx.sampleRate * 0.5);
+                    const len = Math.floor(this.ctx.sampleRate * 0.4);
                     this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
                     const data = this.noiseBuffer.getChannelData(0);
                     for (let i = 0; i < len; i++) {
@@ -2482,105 +2482,105 @@
                 this.init();
                 return Boolean(this.ctx && this.master);
             }
-            _playNoiseBurst(time, duration, filterFreq, q, gainPeak, filterType = 'bandpass') {
+            _woodNoise(time, duration, centerFreq, q, gainPeak) {
                 if (!this.noiseBuffer) return;
                 const src = this.ctx.createBufferSource();
                 src.buffer = this.noiseBuffer;
-                const filter = this.ctx.createBiquadFilter();
-                filter.type = filterType;
-                filter.frequency.setValueAtTime(filterFreq, time);
-                filter.Q.setValueAtTime(q, time);
+                const bp = this.ctx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(centerFreq, time);
+                bp.Q.setValueAtTime(q, time);
                 const gain = this.ctx.createGain();
                 gain.gain.setValueAtTime(0.0001, time);
-                gain.gain.linearRampToValueAtTime(gainPeak, time + 0.002);
+                gain.gain.linearRampToValueAtTime(gainPeak, time + 0.0012);
                 gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-                src.connect(filter);
-                filter.connect(gain);
+                src.connect(bp);
+                bp.connect(gain);
                 gain.connect(this.master);
                 src.start(time);
-                src.stop(time + duration + 0.01);
+                src.stop(time + duration + 0.008);
             }
-            _playWoodBody(time, startFreq, endFreq, duration, peakGain, type = 'triangle', lpFreq = 900) {
+            _woodMode(time, freq, duration, peakGain, type = 'triangle', dropRatio = 0.88) {
+                // Short, tightly damped wood-cavity resonance (tiny initial impact drop, no synth sweep)
                 const osc = this.ctx.createOscillator();
                 osc.type = type;
-                osc.frequency.setValueAtTime(startFreq, time);
-                osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), time + duration);
+                osc.frequency.setValueAtTime(freq, time);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq * dropRatio), time + Math.min(0.012, duration * 0.4));
                 const lp = this.ctx.createBiquadFilter();
                 lp.type = 'lowpass';
-                lp.frequency.setValueAtTime(lpFreq, time);
+                lp.frequency.setValueAtTime(freq * 2.4, time);
                 const gain = this.ctx.createGain();
                 gain.gain.setValueAtTime(0.0001, time);
-                gain.gain.linearRampToValueAtTime(peakGain, time + 0.0025);
+                gain.gain.linearRampToValueAtTime(peakGain, time + 0.0015);
                 gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
                 osc.connect(lp);
                 lp.connect(gain);
                 gain.connect(this.master);
                 osc.start(time);
-                osc.stop(time + duration + 0.01);
+                osc.stop(time + duration + 0.008);
             }
-            _playTone(time, freq, duration, peakGain, type = 'sine', endFreq = null) {
-                const osc = this.ctx.createOscillator();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, time);
-                if (endFreq !== null) {
-                    osc.frequency.exponentialRampToValueAtTime(Math.max(25, endFreq), time + duration);
-                }
-                const gain = this.ctx.createGain();
-                gain.gain.setValueAtTime(0.0001, time);
-                gain.gain.linearRampToValueAtTime(peakGain, time + 0.006);
-                gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-                osc.connect(gain);
-                gain.connect(this.master);
-                osc.start(time);
-                osc.stop(time + duration + 0.01);
+            _marimbaNote(time, freq, duration, peakGain) {
+                // Warm wooden marimba tone: damped fundamental + subtle woody overtone + brief mallet tap
+                this._woodMode(time, freq, duration, peakGain, 'sine', 0.99);
+                this._woodMode(time, freq * 2.0, duration * 0.45, peakGain * 0.22, 'triangle', 0.99);
+                this._woodNoise(time, 0.009, Math.min(2600, freq * 2.5), 3.0, peakGain * 0.35);
             }
             playMove(isOpponent = false) {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                const pitchScale = isOpponent ? 0.92 : 1.0;
-                // Crisp Lichess-style wooden thock + short wood-on-wood transient
-                this._playWoodBody(t, 178 * pitchScale, 76 * pitchScale, 0.052, 0.42, 'sine', 650);
-                this._playWoodBody(t, 285 * pitchScale, 118 * pitchScale, 0.034, 0.22, 'triangle', 1100);
-                this._playNoiseBurst(t, 0.020, 1080 * pitchScale, 2.3, 0.24, 'bandpass');
+                const p = isOpponent ? 0.93 : 1.0;
+                // Dry Lichess-style hollow wooden board thock (no electronic tail)
+                this._woodMode(t, 148 * p, 0.042, 0.44, 'sine', 0.84);
+                this._woodMode(t, 255 * p, 0.028, 0.26, 'triangle', 0.88);
+                this._woodMode(t, 415 * p, 0.016, 0.14, 'triangle', 0.90);
+                this._woodNoise(t, 0.014, 820 * p, 2.8, 0.42);
+                this._woodNoise(t, 0.007, 2100 * p, 1.8, 0.18);
             }
             playCapture() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                // Sharp Lichess-style wooden capture clack + resonant board thud
-                this._playNoiseBurst(t, 0.022, 1850, 1.5, 0.42, 'bandpass');
-                this._playWoodBody(t, 260, 74, 0.072, 0.48, 'triangle', 1450);
-                this._playWoodBody(t + 0.008, 410, 145, 0.044, 0.22, 'sine', 1600);
-                this._playWoodBody(t, 122, 50, 0.085, 0.34, 'sine', 420);
+                // Crisp Lichess-style hard wood-on-wood clack + hollow board knock
+                this._woodNoise(t, 0.012, 1450, 2.0, 0.58);
+                this._woodNoise(t, 0.008, 2800, 1.4, 0.30);
+                this._woodMode(t, 520, 0.018, 0.24, 'triangle', 0.86);
+                this._woodMode(t, 290, 0.038, 0.34, 'triangle', 0.84);
+                this._woodMode(t + 0.004, 132, 0.058, 0.48, 'sine', 0.80);
+                this._woodNoise(t + 0.006, 0.022, 680, 2.4, 0.34);
             }
             playCastle() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                this._playWoodBody(t, 178, 76, 0.050, 0.40, 'sine', 650);
-                this._playNoiseBurst(t, 0.018, 1050, 2.3, 0.22, 'bandpass');
-                const t2 = t + 0.078;
-                this._playWoodBody(t2, 204, 88, 0.048, 0.36, 'sine', 720);
-                this._playNoiseBurst(t2, 0.018, 1220, 2.2, 0.20, 'bandpass');
+                // Two crisp wooden piece knocks (king then rook)
+                this._woodMode(t, 148, 0.040, 0.42, 'sine', 0.84);
+                this._woodMode(t, 255, 0.026, 0.24, 'triangle', 0.88);
+                this._woodNoise(t, 0.013, 820, 2.8, 0.40);
+                const t2 = t + 0.082;
+                this._woodMode(t2, 166, 0.038, 0.38, 'sine', 0.85);
+                this._woodMode(t2, 285, 0.024, 0.22, 'triangle', 0.88);
+                this._woodNoise(t2, 0.012, 920, 2.8, 0.36);
             }
             playPromote() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                this._playWoodBody(t, 190, 84, 0.050, 0.36, 'sine', 700);
-                this._playNoiseBurst(t, 0.018, 1180, 2.1, 0.20, 'bandpass');
-                this._playTone(t + 0.02, 587.33, 0.14, 0.18, 'triangle');
-                this._playTone(t + 0.09, 880.00, 0.20, 0.20, 'sine');
+                this._woodMode(t, 162, 0.040, 0.38, 'sine', 0.85);
+                this._woodNoise(t, 0.013, 920, 2.6, 0.38);
+                this._marimbaNote(t + 0.018, 587.33, 0.11, 0.20);
+                this._marimbaNote(t + 0.078, 880.00, 0.15, 0.22);
             }
             playCheck() {
                 if (!this._ensureReady()) return;
-                const t = this.ctx.currentTime + 0.028;
-                // Subtle, clean bell-wood alert layered cleanly after the piece impact
-                this._playTone(t, 659.25, 0.13, 0.16, 'triangle');
-                this._playTone(t + 0.045, 987.77, 0.17, 0.15, 'sine');
+                const t = this.ctx.currentTime + 0.026;
+                // Crisp dry woodblock accent layered cleanly after the move thock
+                this._woodMode(t, 680, 0.032, 0.20, 'triangle', 0.94);
+                this._woodMode(t + 0.038, 920, 0.042, 0.18, 'sine', 0.95);
+                this._woodNoise(t, 0.008, 1600, 3.2, 0.16);
             }
             playPremove() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                this._playWoodBody(t, 210, 125, 0.022, 0.12, 'sine', 600);
-                this._playNoiseBurst(t, 0.012, 1350, 2.5, 0.08, 'bandpass');
+                // Ultra-dry muted wood tap
+                this._woodMode(t, 195, 0.018, 0.14, 'sine', 0.88);
+                this._woodNoise(t, 0.008, 1100, 3.0, 0.14);
             }
             playMoveSound(moveResult, inCheck = false, isOpponent = false) {
                 if (!moveResult) return;
@@ -2600,30 +2600,31 @@
             playLowTime() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                // Lichess LowTime style clean two-pulse marimba warning
-                this._playTone(t, 740.0, 0.075, 0.19, 'triangle');
-                this._playTone(t + 0.075, 587.33, 0.095, 0.16, 'sine');
+                // Crisp woodblock double-tick
+                this._marimbaNote(t, 783.99, 0.065, 0.22);
+                this._marimbaNote(t + 0.072, 659.25, 0.075, 0.19);
             }
             playWrong() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                // Lichess Error style soft muted double-thud
-                this._playWoodBody(t, 165, 112, 0.065, 0.24, 'triangle', 420);
-                this._playWoodBody(t + 0.072, 138, 90, 0.090, 0.22, 'triangle', 380);
+                // Dull hollow double wood knock
+                this._woodMode(t, 138, 0.048, 0.30, 'triangle', 0.85);
+                this._woodNoise(t, 0.014, 520, 2.5, 0.22);
+                this._woodMode(t + 0.072, 116, 0.062, 0.28, 'triangle', 0.84);
+                this._woodNoise(t + 0.072, 0.016, 440, 2.5, 0.20);
             }
             playGameStart() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
-                // Lichess GenericNotify style warm two-note marimba chime
-                this._playTone(t, 392.00, 0.14, 0.18, 'triangle');
-                this._playTone(t + 0.085, 587.33, 0.22, 0.18, 'sine');
+                this._marimbaNote(t, 392.00, 0.12, 0.20);
+                this._marimbaNote(t + 0.082, 587.33, 0.18, 0.22);
             }
             playPuzzleSolved() {
                 if (!this._ensureReady()) return;
                 const t = this.ctx.currentTime;
                 const notes = [587.33, 739.99, 880.0, 1174.66];
                 notes.forEach((freq, idx) => {
-                    this._playTone(t + idx * 0.075, freq, 0.20, 0.18, idx % 2 === 0 ? 'triangle' : 'sine');
+                    this._marimbaNote(t + idx * 0.072, freq, 0.16, 0.20);
                 });
             }
             playGameOver(outcome = 'draw') {
@@ -2632,17 +2633,17 @@
                 if (outcome === 'win') {
                     const notes = [523.25, 659.25, 783.99, 1046.5];
                     notes.forEach((freq, idx) => {
-                        this._playTone(t + idx * 0.085, freq, 0.24, 0.20, idx < 2 ? 'triangle' : 'sine');
+                        this._marimbaNote(t + idx * 0.082, freq, 0.20, 0.22);
                     });
                 } else if (outcome === 'loss') {
                     const notes = [392.0, 329.63, 261.63];
                     notes.forEach((freq, idx) => {
-                        this._playTone(t + idx * 0.11, freq, 0.26, 0.18, 'triangle');
+                        this._marimbaNote(t + idx * 0.105, freq, 0.22, 0.20);
                     });
                 } else {
                     const notes = [440.0, 523.25, 440.0];
                     notes.forEach((freq, idx) => {
-                        this._playTone(t + idx * 0.10, freq, 0.20, 0.17, 'sine');
+                        this._marimbaNote(t + idx * 0.095, freq, 0.18, 0.19);
                     });
                 }
             }
