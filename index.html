@@ -599,7 +599,7 @@
             </div>
         </header>
 
-        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-1 py-1 sm:p-4 gap-2 lg:gap-8 relative overflow-hidden">
+        <main class="flex-1 min-h-0 flex flex-col lg:flex-row items-center justify-center w-full max-w-6xl px-1 py-1 sm:px-4 sm:py-2 gap-2 lg:gap-8 relative overflow-hidden">
             
             <div id="board-wrapper-box" class="board-wrapper flex flex-col items-center justify-center">
                 <!-- TOP PLAYER BAR (Name + Captured Pieces + Chess Clock) -->
@@ -636,10 +636,10 @@
                 </div>
 
                 <!-- Non-Blocking Game Over Result Card (Keeps Final Board Fully Visible) -->
-                <div id="game-over-modal" class="hidden w-full mt-1.5 bg-slate-900/95 border border-amber-500/40 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-xl shrink-0">
+                <div id="game-over-modal" class="hidden w-full mt-1 bg-slate-900/95 border border-amber-500/40 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-1.5 shadow-xl shrink-0">
                     <div class="flex items-center justify-between gap-2.5">
                         <div class="flex items-center space-x-2.5 min-w-0">
-                            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                            <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
                                 <i id="game-over-icon" class="fa-solid fa-trophy text-amber-400 text-sm sm:text-base"></i>
                             </div>
                             <div class="min-w-0">
@@ -647,12 +647,12 @@
                                 <p id="game-over-reason" class="text-amber-300/90 text-[11px] sm:text-xs font-medium truncate">Victory by checkmate.</p>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-1.5 shrink-0">
-                            <button onclick="restartGame()" class="h-8 sm:h-9 px-2.5 sm:px-3 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-lg transition-all text-xs flex items-center space-x-1">
-                                <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <button onclick="restartGame()" class="h-7 px-2.5 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold rounded-lg transition-all text-[11px] flex items-center space-x-1">
+                                <i class="fa-solid fa-arrows-rotate text-[10px]"></i>
                                 <span>Rematch</span>
                             </button>
-                            <button onclick="returnToSettings()" class="h-8 sm:h-9 px-2.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-lg border border-slate-700 transition-all text-xs">
+                            <button onclick="returnToSettings()" class="h-7 px-2.5 bg-slate-800 hover:bg-slate-700 active:scale-[0.98] text-slate-300 font-semibold rounded-lg border border-slate-700 transition-all text-[11px]">
                                 Close
                             </button>
                         </div>
@@ -660,78 +660,78 @@
                 </div>
 
                 <!-- Post-Match Replay Controls Bar (Shown After Match Ends for Move-by-Move Review) -->
-                <div id="replay-bar" class="hidden w-full mt-1.5 bg-slate-900/95 border border-slate-800 rounded-xl p-1.5 flex items-center justify-between gap-1 shadow-lg shrink-0">
+                <div id="replay-bar" class="hidden w-full mt-1 bg-slate-900/95 border border-slate-800 rounded-xl p-1 flex items-center justify-between gap-1 shadow-lg shrink-0">
                     <div class="flex items-center space-x-1">
-                        <button onclick="replayJumpStart()" title="Start of Match" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
-                            <i class="fa-solid fa-backward-fast text-xs"></i>
+                        <button onclick="replayJumpStart()" title="Start of Match" class="w-7 h-7 sm:w-8 sm:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-backward-fast text-[11px]"></i>
                         </button>
-                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
-                            <i class="fa-solid fa-backward-step text-xs"></i>
+                        <button onclick="replayStepBack()" title="Previous Move (Left Arrow)" class="w-7 h-7 sm:w-8 sm:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-backward-step text-[11px]"></i>
                         </button>
-                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-9 h-8 sm:w-10 sm:h-9 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
-                            <i id="replay-play-icon" class="fa-solid fa-play text-xs"></i>
+                        <button id="replay-play-btn" onclick="toggleReplayAutoPlay()" title="Auto-Play Replay" class="w-8 h-7 sm:w-9 sm:h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 active:scale-95 border border-amber-500/40 text-amber-400 flex items-center justify-center transition-all">
+                            <i id="replay-play-icon" class="fa-solid fa-play text-[11px]"></i>
                         </button>
-                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
-                            <i class="fa-solid fa-forward-step text-xs"></i>
+                        <button onclick="replayStepForward()" title="Next Move (Right Arrow)" class="w-7 h-7 sm:w-8 sm:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-forward-step text-[11px]"></i>
                         </button>
-                        <button onclick="replayJumpEnd()" title="Final Board Position" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
-                            <i class="fa-solid fa-forward-fast text-xs"></i>
+                        <button onclick="replayJumpEnd()" title="Final Board Position" class="w-7 h-7 sm:w-8 sm:h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-forward-fast text-[11px]"></i>
                         </button>
                     </div>
-                    <div class="flex items-center space-x-1.5">
+                    <div class="flex items-center space-x-1">
                         <span id="replay-step-label" class="text-[11px] font-mono text-slate-400 px-1">0 / 0</span>
-                        <button id="exit-replay-btn" onclick="exitReplayMode()" class="hidden h-8 px-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs transition-all">
+                        <button id="exit-replay-btn" onclick="exitReplayMode()" class="hidden h-7 px-2 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-[11px] transition-all">
                             Final Position
                         </button>
                     </div>
                 </div>
 
                 <!-- Non-Blocking Puzzle Result Banner (Shown When Puzzle Is Solved) -->
-                <div id="puzzle-result-banner" class="hidden w-full mt-1.5 bg-slate-900/95 border border-emerald-500/40 rounded-xl px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-xl shrink-0">
-                    <div class="flex items-center justify-between gap-2.5">
-                        <div class="flex items-center space-x-2.5 min-w-0">
-                            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                                <i class="fa-solid fa-circle-check text-emerald-400 text-sm sm:text-base"></i>
+                <div id="puzzle-result-banner" class="hidden w-full mt-1 bg-slate-900/95 border border-emerald-500/40 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-1.5 shadow-xl shrink-0">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center space-x-2 min-w-0">
+                            <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-circle-check text-emerald-400 text-xs sm:text-sm"></i>
                             </div>
                             <div class="min-w-0">
-                                <h2 id="puzzle-result-title" class="text-xs sm:text-sm font-bold text-slate-100 truncate">Puzzle Solved!</h2>
-                                <p id="puzzle-result-subtitle" class="text-emerald-300/90 text-[11px] sm:text-xs font-medium truncate">Great tactic!</p>
+                                <h2 id="puzzle-result-title" class="text-xs font-bold text-slate-100 truncate">Puzzle Solved!</h2>
+                                <p id="puzzle-result-subtitle" class="text-emerald-300/90 text-[11px] font-medium truncate">Great tactic!</p>
                             </div>
                         </div>
-                        <div class="flex items-center space-x-1.5 shrink-0">
-                            <a id="puzzle-lichess-link" href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" class="hidden h-8 sm:h-9 px-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-700 transition-all text-xs items-center space-x-1">
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <a id="puzzle-lichess-link" href="https://lichess.org/training" target="_blank" rel="noopener noreferrer" class="hidden h-7 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-lg border border-slate-700 transition-all text-[11px] items-center space-x-1">
                                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                                 <span class="hidden sm:inline">Lichess</span>
                             </a>
-                            <button onclick="loadNextPuzzle()" class="h-8 sm:h-9 px-3 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold rounded-lg transition-all text-xs flex items-center space-x-1.5">
+                            <button onclick="loadNextPuzzle()" class="h-7 px-2.5 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-bold rounded-lg transition-all text-[11px] flex items-center space-x-1">
                                 <span>Next Puzzle</span>
-                                <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
                             </button>
                         </div>
                     </div>
                 </div>
 
                 <!-- Puzzle Controls Bar (Shown Below Board in Puzzle Mode) -->
-                <div id="puzzle-controls-bar" class="hidden w-full mt-1.5 bg-slate-900/95 border border-slate-800 rounded-xl p-1.5 flex items-center justify-between gap-1.5 shadow-lg shrink-0">
-                    <div class="flex items-center space-x-1.5">
-                        <button id="puzzle-hint-btn" onclick="showPuzzleHint()" class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 font-semibold text-xs flex items-center space-x-1.5 transition-all">
-                            <i class="fa-solid fa-lightbulb text-xs"></i>
+                <div id="puzzle-controls-bar" class="hidden w-full mt-1 bg-slate-900/95 border border-slate-800 rounded-xl p-1 flex items-center justify-between gap-1 shadow-lg shrink-0">
+                    <div class="flex items-center space-x-1 min-w-0">
+                        <button id="puzzle-hint-btn" onclick="showPuzzleHint()" class="h-7 px-2 sm:px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-emerald-400 font-semibold text-[11px] flex items-center space-x-1 transition-all shrink-0">
+                            <i class="fa-solid fa-lightbulb text-[10px]"></i>
                             <span>Hint</span>
                         </button>
-                        <button id="puzzle-solution-btn" onclick="revealPuzzleSolution()" class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-400 font-semibold text-xs flex items-center space-x-1.5 transition-all">
-                            <i class="fa-solid fa-eye text-xs"></i>
+                        <button id="puzzle-solution-btn" onclick="revealPuzzleSolution()" class="h-7 px-2 sm:px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-400 font-semibold text-[11px] flex items-center space-x-1 transition-all shrink-0">
+                            <i class="fa-solid fa-eye text-[10px]"></i>
                             <span>Solution</span>
                         </button>
-                        <button id="puzzle-retry-btn" onclick="retryCurrentPuzzle()" class="h-8 sm:h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold text-xs flex items-center space-x-1.5 transition-all" title="Retry Puzzle">
-                            <i class="fa-solid fa-rotate-left text-xs"></i>
+                        <button id="puzzle-retry-btn" onclick="retryCurrentPuzzle()" class="h-7 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-semibold text-[11px] flex items-center space-x-1 transition-all shrink-0" title="Retry Puzzle">
+                            <i class="fa-solid fa-rotate-left text-[10px]"></i>
                             <span class="hidden sm:inline">Retry</span>
                         </button>
                     </div>
-                    <div class="flex items-center space-x-1.5">
-                        <span id="puzzle-streak-pill" class="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 py-1 rounded-lg">🔥 0</span>
-                        <button id="puzzle-next-btn" onclick="loadNextPuzzle()" class="h-8 sm:h-9 px-3 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center space-x-1.5 transition-all">
+                    <div class="flex items-center space-x-1 shrink-0">
+                        <span id="puzzle-streak-pill" class="h-7 inline-flex items-center text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2 rounded-lg">🔥 0</span>
+                        <button id="puzzle-next-btn" onclick="loadNextPuzzle()" class="h-7 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-500/40 text-emerald-300 font-bold text-[11px] flex items-center space-x-1 transition-all">
                             <span>Next</span>
-                            <i class="fa-solid fa-forward-step text-xs"></i>
+                            <i class="fa-solid fa-forward-step text-[10px]"></i>
                         </button>
                     </div>
                 </div>
