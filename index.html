@@ -23,10 +23,16 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <style>
         :root {
-            --sat: env(safe-area-inset-top, 0px);
-            --sab: env(safe-area-inset-bottom, 0px);
-            --sal: env(safe-area-inset-left, 0px);
-            --sar: env(safe-area-inset-right, 0px);
+            --sat-env: env(safe-area-inset-top, 0px);
+            --sab-env: env(safe-area-inset-bottom, 0px);
+            --sal-env: env(safe-area-inset-left, 0px);
+            --sar-env: env(safe-area-inset-right, 0px);
+            --sat-fallback: 0px;
+            --sab-fallback: 0px;
+            --sat: max(var(--sat-env), var(--sat-fallback));
+            --sab: max(var(--sab-env), var(--sab-fallback));
+            --sal: var(--sal-env);
+            --sar: var(--sar-env);
         }
 
         * {
@@ -55,10 +61,26 @@
             height: 100dvh;
             max-height: 100dvh;
             overflow: hidden;
-            padding-top: var(--sat);
-            padding-bottom: var(--sab);
-            padding-left: var(--sal);
-            padding-right: var(--sar);
+            padding-top: var(--sat) !important;
+            padding-bottom: var(--sab) !important;
+            padding-left: var(--sal) !important;
+            padding-right: var(--sar) !important;
+        }
+
+        .settings-screen {
+            padding-top: calc(var(--sat) + 0.5rem) !important;
+            padding-bottom: calc(var(--sab) + 0.5rem) !important;
+            padding-left: calc(var(--sal) + 0.875rem) !important;
+            padding-right: calc(var(--sar) + 0.875rem) !important;
+        }
+
+        @media (min-width: 640px) {
+            .settings-screen {
+                padding-top: calc(var(--sat) + 1.25rem) !important;
+                padding-bottom: calc(var(--sab) + 1.25rem) !important;
+                padding-left: calc(var(--sal) + 1.25rem) !important;
+                padding-right: calc(var(--sar) + 1.25rem) !important;
+            }
         }
 
         ::-webkit-scrollbar {
@@ -265,6 +287,16 @@
         #history-panel {
             min-height: 0;
         }
+        @media (max-width: 1023px) {
+            #history-panel {
+                left: calc(0.75rem + var(--sal));
+                right: calc(0.75rem + var(--sar));
+                top: calc(3.5rem + var(--sat));
+                bottom: calc(0.75rem + var(--sab));
+                height: calc(100dvh - 4.25rem - var(--sat) - var(--sab));
+                max-height: calc(100dvh - 4.25rem - var(--sat) - var(--sab));
+            }
+        }
         #move-history-list {
             flex: 1 1 0%;
             min-height: 0 !important;
@@ -288,9 +320,58 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100">
+    <script>
+        (function() {
+            function applySafeAreaFallback() {
+                var root = document.documentElement;
+                var ua = navigator.userAgent || '';
+                var isAndroid = /Android/i.test(ua);
+                var isWebView = isAndroid && (
+                    /\bwv\b/i.test(ua) ||
+                    /Version\/\d+\.\d+/i.test(ua) ||
+                    Boolean(window.Capacitor || window.cordova || window.Android || window.ReactNativeWebView)
+                );
+                var isStandalone = (window.matchMedia && (
+                    window.matchMedia('(display-mode: standalone)').matches ||
+                    window.matchMedia('(display-mode: fullscreen)').matches
+                )) || window.navigator.standalone === true;
+
+                if (!isWebView && !(isAndroid && isStandalone)) {
+                    root.style.setProperty('--sat-fallback', '0px');
+                    root.style.setProperty('--sab-fallback', '0px');
+                    return;
+                }
+
+                var probe = document.createElement('div');
+                probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);';
+                document.body.appendChild(probe);
+                var cs = window.getComputedStyle(probe);
+                var envTop = parseFloat(cs.paddingTop) || 0;
+                var envBottom = parseFloat(cs.paddingBottom) || 0;
+                probe.remove();
+
+                var isLandscape = window.innerWidth > window.innerHeight;
+                if (envTop < 4) {
+                    root.style.setProperty('--sat-fallback', isLandscape ? '16px' : '34px');
+                } else {
+                    root.style.setProperty('--sat-fallback', '0px');
+                }
+
+                if (envBottom < 4) {
+                    root.style.setProperty('--sab-fallback', '16px');
+                } else {
+                    root.style.setProperty('--sab-fallback', '0px');
+                }
+            }
+
+            applySafeAreaFallback();
+            window.addEventListener('resize', applySafeAreaFallback);
+            window.addEventListener('orientationchange', applySafeAreaFallback);
+        })();
+    </script>
 
     <!-- PAGE 1: SETTINGS PAGE (Exact Viewport Fit, Zero Scroll) -->
-    <div id="settings-page" class="app-screen flex flex-col justify-between px-3.5 py-2 sm:p-5 max-w-4xl mx-auto">
+    <div id="settings-page" class="app-screen settings-screen flex flex-col justify-between max-w-4xl mx-auto">
         <header class="text-center shrink-0 pt-0.5 sm:pt-1">
             <div class="inline-flex items-center justify-center space-x-2">
                 <i class="fa-solid fa-chess-king text-amber-500 text-xl sm:text-3xl"></i>
@@ -738,7 +819,7 @@
             </div>
 
             <!-- History Panel (Overlay Drawer on Mobile so it never pushes viewport height; Side Card on Desktop) -->
-            <div id="history-panel" class="hidden lg:flex fixed lg:static inset-x-3 bottom-3 top-14 max-h-[calc(100dvh-4.25rem)] lg:max-h-[calc(100dvh-5.5rem)] lg:inset-auto z-30 lg:z-auto w-auto lg:w-80 bg-slate-900/95 lg:bg-slate-900 backdrop-blur-md border border-slate-800 rounded-2xl p-4 shadow-2xl lg:shadow-xl flex-col h-[calc(100dvh-4.25rem)] lg:h-[min(520px,calc(100dvh-5.5rem))] overflow-hidden transition-all">
+            <div id="history-panel" class="hidden lg:flex fixed lg:static lg:max-h-[calc(100dvh-5.5rem)] lg:inset-auto z-30 lg:z-auto w-auto lg:w-80 bg-slate-900/95 lg:bg-slate-900 backdrop-blur-md border border-slate-800 rounded-2xl p-4 shadow-2xl lg:shadow-xl flex-col lg:h-[min(520px,calc(100dvh-5.5rem))] overflow-hidden transition-all">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-3 shrink-0">
                     <h3 class="font-bold text-slate-200 flex items-center space-x-2 text-sm sm:text-base">
                         <i class="fa-solid fa-clock-rotate-left text-amber-500"></i>
@@ -2987,7 +3068,8 @@
 
             const overlay = document.createElement('div');
             overlay.id = '_lut_modal';
-            overlay.className = 'fixed inset-0 z-[99] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4';
+            overlay.className = 'fixed inset-0 z-[99] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm';
+            overlay.style.padding = 'calc(1rem + var(--sat)) calc(1rem + var(--sar)) calc(1rem + var(--sab)) calc(1rem + var(--sal))';
             overlay.onclick = (ev) => { if (ev.target === overlay) overlay.remove(); };
 
             const card = document.createElement('div');
