@@ -3369,7 +3369,9 @@
         }
 
         function buildReplayInstance(targetStep) {
-            const tempGame = new Chess();
+            const tempGame = (config.mode === 'puzzle' && puzzleState.current && puzzleState.current.fen)
+                ? new Chess(puzzleState.current.fen)
+                : new Chess();
             const fullHistory = game.history({ verbose: true });
             const limit = Math.max(0, Math.min(targetStep, fullHistory.length));
             for (let i = 0; i < limit; i++) {
@@ -5083,7 +5085,9 @@
 
             turnDot.className = `w-2.5 h-2.5 rounded-full inline-block shadow shrink-0 ${matchEnded ? 'bg-amber-400' : (isWhiteTurn ? 'bg-slate-100' : 'bg-slate-900 border border-slate-600')}`;
             
-            if (config.mode === 'puzzle') {
+            if (matchEnded && isReplayMode) {
+                statusText.innerText = `Replay (${replayIndex}/${game.history().length})`;
+            } else if (config.mode === 'puzzle') {
                 if (puzzleState.isLoading) {
                     statusText.innerText = 'Loading Puzzle...';
                 } else if (puzzleState.isSolved) {
@@ -5095,8 +5099,6 @@
                 } else {
                     statusText.innerText = `Find the best move (${isWhiteTurn ? 'White' : 'Black'})`;
                 }
-            } else if (matchEnded && isReplayMode) {
-                statusText.innerText = `Replay (${replayIndex}/${game.history().length})`;
             } else if (matchEnded) {
                 const outcome = getGameOutcomeDetails();
                 statusText.innerText = outcome ? outcome.shortStatus : 'Game Over';
@@ -5152,7 +5154,7 @@
             const replayStepLabel = document.getElementById('replay-step-label');
             const exitReplayBtn = document.getElementById('exit-replay-btn');
 
-            if (matchEnded) {
+            if (matchEnded && config.mode !== 'puzzle') {
                 boardWrapperBox.classList.add('has-game-over-banner');
             } else {
                 boardWrapperBox.classList.remove('has-game-over-banner');
@@ -5819,6 +5821,10 @@
 
         async function loadNextPuzzle(customId = null) {
             const gen = matchGeneration;
+            stopReplayAutoPlay();
+            clearAnimationLayer();
+            isReplayMode = false;
+            replayIndex = 0;
             puzzleState.isLoading = true;
             puzzleState.isSolved = false;
             puzzleState.isRevealing = false;
@@ -5876,6 +5882,9 @@
         }
 
         function applyLoadedPuzzle(puzzle) {
+            stopReplayAutoPlay();
+            isReplayMode = false;
+            replayIndex = 0;
             puzzleState.current = puzzle;
             puzzleState.seenIds.add(puzzle.id);
             puzzleState.isLoading = false;
@@ -5915,8 +5924,11 @@
 
         function retryCurrentPuzzle() {
             if (!puzzleState.current || puzzleState.isLoading) return;
+            stopReplayAutoPlay();
             clearAnimationLayer();
             clearDragState();
+            isReplayMode = false;
+            replayIndex = 0;
             applyLoadedPuzzle(puzzleState.current);
         }
 
